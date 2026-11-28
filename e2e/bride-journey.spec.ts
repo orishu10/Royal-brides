@@ -54,7 +54,10 @@ test("full bride journey", async ({ browser }) => {
   await bride.selectOption("#community", "ספרדי");
   await bride.click("button:has-text('המשך למסמכים')");
   await expect(bride.getByText("שלב 2 מתוך 2")).toBeVisible();
+  await bride.click("button:has-text('שליחת הבקשה')");
+  await expect(bride.getByText("נא לצרף קובץ").first()).toBeVisible(); // missing documents are flagged
   for (const kind of DOCS) await bride.setInputFiles(`input[name=${kind}]`, PDF);
+  await expect(bride.getByText("נא לצרף קובץ")).toHaveCount(0); // ...and the messages clear once attached
   await bride.click("button:has-text('שליחת הבקשה')");
   await expect(bride.getByText("יש לאשר את מדיניות הפרטיות")).toBeVisible(); // consent is required
   await bride.check("input[name=privacyConsent]");

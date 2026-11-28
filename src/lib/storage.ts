@@ -38,6 +38,9 @@ function r2Storage(): Storage {
     region: "auto",
     endpoint: `https://${e.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
     credentials: { accessKeyId: e.R2_ACCESS_KEY_ID!, secretAccessKey: e.R2_SECRET_ACCESS_KEY! },
+    // Newer AWS SDKs add checksum headers that R2 doesn't always accept – only send them when required.
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
   });
   return {
     async put(key, body, contentType) {

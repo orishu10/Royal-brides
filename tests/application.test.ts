@@ -66,3 +66,19 @@ describe("privacy consent", () => {
     if (!r.success) expect(r.error.issues.map((i) => i.path[0])).toContain("privacyConsent");
   });
 });
+
+describe("env validation", () => {
+  it("rejects an access key pasted as R2_ACCOUNT_ID", async () => {
+    const base = { DATABASE_URL: "x", SESSION_SECRET: "s".repeat(32), ADMIN_NOTIFY_EMAIL: "a@b.co", R2_BUCKET: "b", R2_ACCESS_KEY_ID: "k", R2_SECRET_ACCESS_KEY: "s" };
+    const { vi } = await import("vitest");
+    for (const [id, ok] of [["a".repeat(64), false], ["0123456789abcdef0123456789abcdef", true]] as const) {
+      vi.resetModules();
+      const saved = { ...process.env };
+      Object.assign(process.env, base, { R2_ACCOUNT_ID: id });
+      const { env } = await import("@/lib/env");
+      if (ok) expect(() => env()).not.toThrow();
+      else expect(() => env()).toThrow(/32-character/);
+      process.env = saved;
+    }
+  });
+});
