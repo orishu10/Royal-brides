@@ -42,6 +42,7 @@ export function ApplicationForm() {
   const [progress, setProgress] = useState<number | null>(null);
   const [done, setDone] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
+  const [attempt, setAttempt] = useState(0); // bumps after each submit → fresh anti-spam token
 
   // Restore a draft of the text fields (files can't be saved by the browser).
   useEffect(() => {
@@ -118,6 +119,7 @@ export function ApplicationForm() {
     xhr.upload.onprogress = (ev) => ev.lengthComputable && setProgress(Math.round((ev.loaded / ev.total) * 100));
     xhr.onload = () => {
       setProgress(null);
+      setAttempt((n) => n + 1);
       let body: { ok?: boolean; errors?: Errors; message?: string } = {};
       try {
         body = JSON.parse(xhr.responseText);
@@ -136,6 +138,7 @@ export function ApplicationForm() {
     };
     xhr.onerror = () => {
       setProgress(null);
+      setAttempt((n) => n + 1);
       setMessage("בעיית תקשורת. בדקי את החיבור לאינטרנט ונסי שוב.");
     };
     setProgress(0);
@@ -233,7 +236,8 @@ export function ApplicationForm() {
 
             {/* trap for spam bots – hidden from people */}
             <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
-            <HumanCheck />
+            {/* mounted only on step 2, so the widget renders visible */}
+            {step === 2 && <HumanCheck resetKey={attempt} />}
           </div>
 
           {message && (
