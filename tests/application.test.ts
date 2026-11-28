@@ -69,7 +69,7 @@ describe("privacy consent", () => {
 
 describe("env validation", () => {
   it("rejects an access key pasted as R2_ACCOUNT_ID", async () => {
-    const base = { DATABASE_URL: "x", SESSION_SECRET: "s".repeat(32), ADMIN_NOTIFY_EMAIL: "a@b.co", R2_BUCKET: "b", R2_ACCESS_KEY_ID: "k", R2_SECRET_ACCESS_KEY: "s" };
+    const base = { DATABASE_URL: "x", SESSION_SECRET: "s".repeat(32), ADMIN_NOTIFY_EMAIL: "a@b.co", R2_BUCKET: "b", R2_ACCESS_KEY_ID: "f".repeat(32), R2_SECRET_ACCESS_KEY: " " + "e".repeat(64) + "\n" };
     const { vi } = await import("vitest");
     for (const [id, ok] of [["a".repeat(64), false], ["0123456789abcdef0123456789abcdef", true]] as const) {
       vi.resetModules();
@@ -80,5 +80,20 @@ describe("env validation", () => {
       else expect(() => env()).toThrow(/32-character/);
       process.env = saved;
     }
+  });
+});
+
+describe("env validation of R2 keys", () => {
+  it("rejects a token value pasted as the secret key", async () => {
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    const saved = { ...process.env };
+    Object.assign(process.env, {
+      DATABASE_URL: "x", SESSION_SECRET: "s".repeat(32), ADMIN_NOTIFY_EMAIL: "a@b.co", R2_BUCKET: "b",
+      R2_ACCOUNT_ID: "0".repeat(32), R2_ACCESS_KEY_ID: "f".repeat(32), R2_SECRET_ACCESS_KEY: "cfat_NotTheSecretAccessKey",
+    });
+    const { env } = await import("@/lib/env");
+    expect(() => env()).toThrow(/64-character Secret Access Key/);
+    process.env = saved;
   });
 });
