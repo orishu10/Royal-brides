@@ -1,9 +1,11 @@
+import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { DOCUMENTS } from "@/lib/application";
 import { hasApplyAccess } from "@/lib/apply-access";
 import { submitApplication, type UploadedFile } from "@/lib/apply-service";
 import type { DocumentKind } from "@/lib/db/schema";
 import { rateLimit } from "@/lib/rate-limit";
+import { reportServerError } from "@/lib/error-alerts";
 import { verifyHuman } from "@/lib/turnstile";
 
 export async function POST(request: Request) {
@@ -30,6 +32,16 @@ export async function POST(request: Request) {
     if (f instanceof File) files[kind] = { name: f.name, data: Buffer.from(await f.arrayBuffer()) };
   }
 
-  const result = await submitApplication(fields, files);
-  return NextResponse.json(result, { status: result.ok ? 200 : 400 });
+  try {
+    const result = await submitApplication(fields, files);
+    return NextResponse.json(result, { status: result.ok ? 200 : 400 });
+  } catch (err) {
+    // Log + alert the maintainer, and give the bride a short reference to quote.
+    const ref = randomBytes(3).toString("hex").toUpperCase();
+    await reportServerError(err, { path: `/api/apply (ref ${ref})`, method: "POST" });
+    return NextResponse.json(
+      { ok: false, message: `אירעה תקלה בשמירת הבקשה. הפרטים לא אבדו – נסי שוב בעוד כמה דקות. (קוד תקלה: ${ref})` },
+      { status: 500 },
+    );
+  }
 }

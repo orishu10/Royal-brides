@@ -63,6 +63,15 @@ export function ApplicationForm() {
     } catch {}
   }
 
+  // Save the draft and clear the error of the field that was just fixed.
+  function onFieldChange(e: React.FormEvent<HTMLFormElement>) {
+    saveDraft();
+    const name = (e.target as HTMLInputElement).name;
+    if (name && errors[name]) {
+      setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== name)));
+    }
+  }
+
   function validate(form: FormData): Errors {
     const errs: Errors = {};
     const fields = Object.fromEntries([...form].filter(([, v]) => typeof v === "string")) as Record<string, string>;
@@ -137,7 +146,7 @@ export function ApplicationForm() {
 
   return (
     <>
-      <form ref={formRef} onSubmit={onSubmit} onChange={saveDraft} noValidate className="mx-auto max-w-2xl">
+      <form ref={formRef} onSubmit={onSubmit} onChange={onFieldChange} noValidate className="mx-auto max-w-2xl">
         {/* Arched header with progress */}
         <header className="rounded-t-[160px] border border-b-0 border-line bg-white px-6 pt-9 pb-5 text-center">
           <Image src="/brand/logo-rb.png" alt="" width={670} height={552} className="mx-auto h-9 w-auto" />
@@ -284,7 +293,7 @@ function FileField({ name, label, error }: { name: string; label: string; error?
           )}
         </svg>
         {label}
-        <span className={`block max-w-full truncate text-xs font-normal ${fileName ? "text-sage-ink" : "text-muted"}`}>
+        <span dir={fileName ? "ltr" : undefined} className={`block max-w-full truncate text-xs font-normal ${fileName ? "text-sage-ink" : "text-muted"}`}>
           {fileName ?? "צילום או קובץ"}
         </span>
         <input
