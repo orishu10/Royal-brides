@@ -19,8 +19,14 @@ const schema = z.object({
     .string()
     .regex(/^[0-9a-f]{32}$/, "R2_ACCOUNT_ID must be the 32-character Cloudflare Account ID (not an access key)")
     .optional(),
-  R2_ACCESS_KEY_ID: z.string().optional(),
-  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_ACCESS_KEY_ID: z
+    .string()
+    .regex(/^[0-9a-f]{32}$/, "R2_ACCESS_KEY_ID must be the 32-character Access Key ID")
+    .optional(),
+  R2_SECRET_ACCESS_KEY: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/, "R2_SECRET_ACCESS_KEY must be the 64-character Secret Access Key (not the 'Token value')")
+    .optional(),
   R2_BUCKET: z.string().optional(),
 });
 
@@ -35,9 +41,11 @@ let cached: z.infer<typeof schema> | undefined;
 
 export function env() {
   if (!cached) {
-    // Treat empty strings as "not set".
+    // Trim stray spaces/newlines from pasted values; treat empty strings as "not set".
     const raw = Object.fromEntries(
-      Object.entries(process.env).filter(([, v]) => v !== ""),
+      Object.entries(process.env)
+        .map(([k, v]) => [k, v?.trim()])
+        .filter(([, v]) => v !== ""),
     );
     cached = checked.parse(raw);
   }
