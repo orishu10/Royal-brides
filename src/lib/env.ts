@@ -15,10 +15,20 @@ const schema = z.object({
   EMAIL_FROM: z.string().default("כלות מלכות <noreply@royalbrides.co.il>"),
   EMAIL_REPLY_TO: z.string().email().optional(),
 
-  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCOUNT_ID: z
+    .string()
+    .regex(/^[0-9a-f]{32}$/, "R2_ACCOUNT_ID must be the 32-character Cloudflare Account ID (not an access key)")
+    .optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
   R2_SECRET_ACCESS_KEY: z.string().optional(),
   R2_BUCKET: z.string().optional(),
+});
+
+// If R2 is used, all of its settings must be present.
+const checked = schema.superRefine((e, ctx) => {
+  if (e.R2_BUCKET && !(e.R2_ACCOUNT_ID && e.R2_ACCESS_KEY_ID && e.R2_SECRET_ACCESS_KEY)) {
+    ctx.addIssue({ code: "custom", message: "R2_BUCKET is set, so R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY are required" });
+  }
 });
 
 let cached: z.infer<typeof schema> | undefined;
@@ -29,7 +39,7 @@ export function env() {
     const raw = Object.fromEntries(
       Object.entries(process.env).filter(([, v]) => v !== ""),
     );
-    cached = schema.parse(raw);
+    cached = checked.parse(raw);
   }
   return cached;
 }
