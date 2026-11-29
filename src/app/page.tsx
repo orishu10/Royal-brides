@@ -35,9 +35,6 @@ export default function HomePage() {
             התחברות
           </Link>
         </div>
-        <p className="mt-4 text-sm text-muted">
-          כלה חדשה? הירשמי כדי לבדוק את זכאותך. כבר אושרת? התחברי לבחירת המוצרים.
-        </p>
       </div>
 
       <Link href="/privacy" className="mt-10 text-xs text-muted hover:underline">
