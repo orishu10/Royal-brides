@@ -9,6 +9,8 @@ import { OrderSummary } from "@/components/order-summary";
 import { getOrderForBride } from "@/lib/orders";
 import { DecisionForms } from "./decision-forms";
 import { CloseFileButton, PickupForm } from "./file-actions";
+import { ResendButton } from "./resend-button";
+import { isResendable, RESENDABLE_TEMPLATES } from "@/lib/email/bride-emails";
 
 export const metadata: Metadata = { title: "תיק כלה | פורטל מנהלת" };
 
@@ -25,6 +27,7 @@ const EVENT_LABELS: Record<string, string> = {
   "pickup.scheduled": "נקבע מועד איסוף",
   "pickup.reminder_sent": "נשלחה תזכורת איסוף",
   "file.closed": "התיק נסגר והועבר לארכיון",
+  "email.resend_requested": "בקשה לשליחת מייל מחדש",
 };
 
 export default async function BrideFilePage({ params }: { params: Promise<{ id: string }> }) {
@@ -173,8 +176,20 @@ export default async function BrideFilePage({ params }: { params: Promise<{ id: 
                   </div>
                   <div className="text-xs text-muted">
                     {formatDateTime(e.createdAt)} · {e.actor === "bride" ? "הכלה" : e.actor === "system" ? "מערכת" : e.actor}
-                    {typeof e.payload.error === "string" && <span className="text-red-700"> · {e.payload.error}</span>}
                   </div>
+                  {typeof e.payload.to === "string" && (
+                    <div className="text-xs text-muted">
+                      אל: <bdi>{e.payload.to}</bdi>
+                    </div>
+                  )}
+                  {typeof e.payload.error === "string" && (
+                    <div className="text-xs text-red-700">
+                      <bdi>{e.payload.error}</bdi>
+                    </div>
+                  )}
+                  {(e.type === "email.failed" || e.type === "email.sent") && isResendable(e.payload.template) && (
+                    <ResendButton brideId={bride.id} template={e.payload.template} label={RESENDABLE_TEMPLATES[e.payload.template]} />
+                  )}
                 </li>
               ))}
             </ol>

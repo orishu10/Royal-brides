@@ -77,6 +77,12 @@ test("full bride journey", async ({ browser }) => {
   await expect(admin.getByText("הוקצב:")).toBeVisible();
   expect(emails("bride_approved")[0]).toContain("₪600");
 
+  // Resend the approval email from the history
+  admin.once("dialog", (d) => d.accept());
+  await admin.locator("li", { hasText: "מזל טוב! הבקשה שלך אושרה" }).getByRole("button", { name: "שליחה מחדש" }).click();
+  await expect(admin.getByText("✓ נשלח")).toBeVisible();
+  await expect.poll(() => emails("bride_approved").length).toBe(2);
+
   // 3. Bride logs in with an emailed code and orders within budget
   await bride.goto("/shop");
   await bride.fill("input[name=email]", BRIDE_EMAIL);

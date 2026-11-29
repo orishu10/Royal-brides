@@ -2,9 +2,7 @@ import "server-only";
 import { applicationSchema, DOCUMENTS, MAX_FILE_BYTES, PRIVACY_POLICY_VERSION } from "@/lib/application";
 import { db, schema } from "@/lib/db";
 import type { DocumentKind } from "@/lib/db/schema";
-import { sendEmail } from "@/lib/email/send";
-import { applicationReceivedEmail, newApplicationAdminEmail } from "@/lib/email/templates";
-import { env } from "@/lib/env";
+import { sendBrideEmail } from "@/lib/email/bride-emails";
 import { newStorageKey, sniffFileType, storage } from "@/lib/storage";
 
 export type UploadedFile = { name: string; data: Buffer };
@@ -82,21 +80,8 @@ export async function submitApplication(
       return bride.id;
     });
 
-    const fullName = `${input.firstName} ${input.lastName}`;
-    await sendEmail(applicationReceivedEmail({ to: input.email, firstName: input.firstName }), {
-      brideId,
-      template: "application_received",
-    });
-    await sendEmail(
-      newApplicationAdminEmail({
-        to: env().ADMIN_NOTIFY_EMAIL,
-        fullName,
-        weddingDate: input.weddingDate.split("-").reverse().join("/"),
-        community: input.community,
-        link: `${env().APP_URL}/admin/brides/${brideId}`,
-      }),
-      { brideId, template: "application_new_admin" },
-    );
+    await sendBrideEmail("application_received", brideId);
+    await sendBrideEmail("application_new_admin", brideId);
 
     return { ok: true, brideId };
   } catch (err) {

@@ -2,11 +2,18 @@
 
 import { ArchCard } from "@/components/arch-card";
 import { HumanCheck } from "@/components/human-check";
+import { useState } from "react";
 import { useFormAction } from "@/lib/use-form-action";
 import { loginStep, type LoginState } from "../actions";
 
 export function BrideLoginForm() {
-  const [state, onSubmit, pending] = useFormAction<LoginState>(loginStep, { step: "email" });
+  const [state, submit, pending] = useFormAction<LoginState>(loginStep, { step: "email" });
+  // Each anti-spam token works once: after a submit (the form data is already captured), get a fresh one.
+  const [attempt, setAttempt] = useState(0);
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    submit(e);
+    setAttempt((n) => n + 1);
+  };
 
   return (
     <ArchCard>
@@ -26,7 +33,7 @@ export function BrideLoginForm() {
             aria-label='דוא"ל'
             className="field text-center"
           />
-          <HumanCheck />
+          <HumanCheck resetKey={attempt} />
         </>
       ) : (
         <>
