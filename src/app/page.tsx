@@ -31,7 +31,7 @@ export default function HomePage() {
           <Link href="/apply" className="btn-primary h-14 w-full">
             הרשמה
           </Link>
-          <Link href="/shop" className="btn-outline h-14 w-full text-[1.2rem]">
+          <Link href="/login" className="btn-outline h-14 w-full text-[1.2rem]">
             התחברות
           </Link>
         </div>

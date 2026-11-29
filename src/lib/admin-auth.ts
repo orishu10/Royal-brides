@@ -23,16 +23,21 @@ export const getAdmin = cache(async (): Promise<Admin | null> => {
 /** Use at the top of every admin page / action / route. */
 export async function requireAdmin(): Promise<Admin> {
   const admin = await getAdmin();
-  if (!admin) redirect("/admin/login");
+  if (!admin) redirect("/login");
   return admin;
 }
 
-export async function loginAdmin(email: string, password: string): Promise<boolean> {
+export async function findAdminByEmail(email: string): Promise<Admin | null> {
   const [admin] = await db
     .select()
     .from(schema.admins)
     .where(eq(schema.admins.email, email.trim().toLowerCase()));
-  if (!admin || !(await verifyPassword(password, admin.passwordHash))) return false;
+  return admin ?? null;
+}
+
+/** Checks the password; on success sets the admin session cookie. */
+export async function loginAdmin(admin: Admin, password: string): Promise<boolean> {
+  if (!(await verifyPassword(password, admin.passwordHash))) return false;
   (await cookies()).set(COOKIE, createToken(admin.id, TTL_MS), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

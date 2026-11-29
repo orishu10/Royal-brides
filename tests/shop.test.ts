@@ -20,7 +20,8 @@ vi.mock("next/headers", () => ({
 const { db, schema } = await import("@/lib/db");
 const { placeOrder } = await import("@/lib/bride-workflow");
 const { saveProduct } = await import("@/lib/products-admin");
-const { requestLoginCode, verifyLoginCode } = await import("@/lib/bride-auth");
+const { login } = await import("@/lib/login");
+const { hashPassword } = await import("@/lib/password");
 
 const future = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -64,7 +65,7 @@ beforeEach(async () => {
   await db.delete(schema.events);
   await db.delete(schema.brides);
   await db.delete(schema.products);
-  await db.delete(schema.otpCodes);
+  await db.delete(schema.admins);
 });
 
 describe("placeOrder", () => {
@@ -128,41 +129,51 @@ describe("saveProduct", () => {
   });
 });
 
-describe("bride login code", () => {
-  it("logs in with the emailed code; wrong codes are limited", async () => {
-    await approvedBride();
-    await requestLoginCode("Shop@Example.com ");
-    const code = sent[0].html.match(/>(\d{6})</)![1];
-    expect(sent[0].subject).not.toContain(code);
-
-    expect(await verifyLoginCode("shop@example.com", "000000" === code ? "111111" : "000000")).toBe(false);
-    expect(await verifyLoginCode("shop@example.com", code)).toBe(true);
+describe("login (one screen for brides and admins)", () => {
+  it("an approved bride logs in with email + the ID number from the form", async () => {
+    const b = await approvedBride();
+    expect(await login(" Shop@Example.com ", "123456782")).toEqual({ ok: true, redirectTo: "/shop" });
     expect(cookieJar.has("bride_session")).toBe(true);
-    expect(await verifyLoginCode("shop@example.com", code)).toBe(false); // single use
+    const events = await db.select().from(schema.events).where(eq(schema.events.brideId, b.id));
+    expect(events.map((e) => e.type)).toContain("bride.logged_in");
   });
 
-  it("does not send anything for an unknown email", async () => {
-    await requestLoginCode("nobody@example.com");
-    expect(sent).toHaveLength(0);
-  });
-
-  it("locks the code after 5 wrong attempts", async () => {
+  it("accepts the ID with or without leading zeros / separators, rejects a wrong one", async () => {
     await approvedBride();
-    await requestLoginCode("shop@example.com");
-    const code = sent[0].html.match(/>(\d{6})</)![1];
-    const wrong = code === "999999" ? "888888" : "999999";
-    for (let i = 0; i < 5; i++) await verifyLoginCode("shop@example.com", wrong);
-    expect(await verifyLoginCode("shop@example.com", code)).toBe(false);
+    expect((await login("shop@example.com", "12345678-2")).ok).toBe(true);
+    cookieJar.clear();
+    expect(await login("shop@example.com", "123456789")).toEqual({ ok: false, error: 'דוא"ל או סיסמה שגויים' });
+    expect(await login("nobody@example.com", "123456782")).toEqual({ ok: false, error: 'דוא"ל או סיסמה שגויים' });
+    expect(cookieJar.has("bride_session")).toBe(false);
   });
-});
 
-describe("bride login with several applications", () => {
-  it("logs into the active (approved) file, not a newer rejected one", async () => {
+  it("a bride still in review or rejected is told so, but not logged in", async () => {
+    const b = await approvedBride();
+    await db.update(schema.brides).set({ status: "submitted" }).where(eq(schema.brides.id, b.id));
+    const r1 = await login("shop@example.com", "123456782");
+    expect(r1.ok).toBe(false);
+    if (!r1.ok) expect(r1.error).toContain("בבדיקה");
+    await db.update(schema.brides).set({ status: "rejected" }).where(eq(schema.brides.id, b.id));
+    expect((await login("shop@example.com", "123456782")).ok).toBe(false);
+    expect(cookieJar.has("bride_session")).toBe(false);
+  });
+
+  it("admins log in on the same screen with their password", async () => {
+    await db.insert(schema.admins).values({
+      email: "bracha@example.com",
+      name: "ברכה",
+      role: "manager",
+      passwordHash: await hashPassword("Correct-Pass-1"),
+    });
+    expect(await login("bracha@example.com", "Correct-Pass-1")).toEqual({ ok: true, redirectTo: "/admin" });
+    expect(cookieJar.has("admin_session")).toBe(true);
+    expect((await login("bracha@example.com", "wrong")).ok).toBe(false);
+  });
+
+  it("with several applications, logs into the active (approved) one", async () => {
     const approved = await approvedBride();
     await db.insert(schema.brides).values({ ...approved, id: undefined, status: "rejected", createdAt: new Date() });
-    await requestLoginCode("shop@example.com");
-    const code = sent[0].html.match(/>(\d{6})</)![1];
-    await verifyLoginCode("shop@example.com", code);
+    await login("shop@example.com", "123456782");
     const { getBride } = await import("@/lib/bride-auth");
     expect((await getBride())?.id).toBe(approved.id);
   });

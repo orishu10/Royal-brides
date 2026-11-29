@@ -71,8 +71,10 @@ export function approvedEmail(p: {
        <p>שמחים לבשר שהבקשה שלך <b>אושרה</b>.</p>
        <p>הוקצב עבורך סכום של <b>${escapeHtml(p.amount)}</b> לבחירת מוצרים מהקטלוג שלנו,
           בתוקף עד <b>${escapeHtml(p.expiresOn)}</b>.</p>
-       <p>לכניסה לקטלוג יש להזין את כתובת המייל הזו, ונשלח אלייך קוד כניסה.</p>
-       ${button(p.shopLink, "לבחירת המוצרים")}
+       <p>להתחברות לאתר לחצי על הכפתור, ובמסך ההתחברות הזיני:<br>
+          <b>דוא"ל:</b> כתובת המייל הזו<br>
+          <b>סיסמה:</b> מספר תעודת הזהות שמילאת בטופס ההרשמה</p>
+       ${button(p.shopLink, "להתחברות ובחירת המוצרים")}
        <p>בברכת מזל טוב,<br>צוות כלות מלכות</p>`,
     ),
   };
@@ -91,22 +93,6 @@ export function rejectedEmail(p: { to: string; firstName: string; reason?: strin
        ${p.reason ? `<p><b>סיבה:</b> ${escapeHtml(p.reason)}</p>` : ""}
        <p>לשאלות ניתן לפנות אלינו: ${contactHtml()}</p>
        <p>מאחלים לך מזל טוב ובניין עדי עד,<br>צוות כלות מלכות</p>`,
-    ),
-  };
-}
-
-/** Login code for the shop. */
-export function loginCodeEmail(p: { to: string; code: string }): Email {
-  // The code is not in the subject: subjects are saved in the history log.
-  const subject = "קוד כניסה – כלות מלכות";
-  return {
-    to: p.to,
-    subject,
-    html: layout(
-      subject,
-      `<p>קוד הכניסה לאתר כלות מלכות:</p>
-       <p style="text-align:center;font-size:32px;letter-spacing:8px;font-weight:bold;margin:24px 0" dir="ltr">${escapeHtml(p.code)}</p>
-       <p>הקוד בתוקף ל-10 דקות. אם לא ביקשת להיכנס, אפשר להתעלם מהודעה זו.</p>`,
     ),
   };
 }

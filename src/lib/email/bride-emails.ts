@@ -24,7 +24,7 @@ import {
  * so a resend is always exactly the same email.
  */
 
-/** Emails that can be resent from the portal (label shown to the manager). Login codes are not resendable. */
+/** Emails that can be resent from the portal (label shown to the manager). */
 export const RESENDABLE_TEMPLATES = {
   application_received: "אישור קבלת הבקשה (לכלה)",
   application_new_admin: "כלה חדשה (למנהלת)",
@@ -87,7 +87,7 @@ export async function buildBrideEmail(
           firstName: bride.firstName,
           amount: formatShekels(bride.budgetAgorot),
           expiresOn: formatDate(bride.budgetExpiresOn),
-          shopLink: `${e.APP_URL}/shop`,
+          shopLink: `${e.APP_URL}/login`,
         }),
       };
     case "bride_rejected":

@@ -63,7 +63,6 @@ describe("resend email", () => {
   });
 
   it("only allows known templates (login codes are never resent)", () => {
-    expect(isResendable("login_code")).toBe(false);
     expect(isResendable("bride_approved")).toBe(true);
     expect(Object.keys(RESENDABLE_TEMPLATES)).toHaveLength(8);
   });
@@ -77,7 +76,6 @@ describe("no-reply emails", () => {
       t.rejectedEmail({ to: "a", firstName: "א", reason: null }),
       t.pickupScheduledEmail({ to: "a", firstName: "א", when: "מחר", address: "כאן" }),
       t.pickupReminderEmail({ to: "a", firstName: "א", when: "מחר", address: "כאן" }),
-      t.loginCodeEmail({ to: "a", code: "123456" }),
     ];
     for (const e of all) {
       expect(e.html).toContain("אין להשיב עליו");
