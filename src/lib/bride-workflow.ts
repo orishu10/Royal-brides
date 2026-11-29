@@ -2,19 +2,9 @@ import "server-only";
 import { and, eq, gte, inArray, isNull, lt, notExists, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { Bride } from "@/lib/db/schema";
-import { sendEmail } from "@/lib/email/send";
 import { MAX_QUANTITY_PER_LINE } from "@/lib/catalog";
-import {
-  approvedEmail,
-  newOrderAdminEmail,
-  orderConfirmationEmail,
-  pickupReminderEmail,
-  pickupScheduledEmail,
-  rejectedEmail,
-  type OrderLine,
-} from "@/lib/email/templates";
-import { env } from "@/lib/env";
-import { dateToIsraelLocal, formatDate, formatDateTime, formatShekels, israelLocalToDate, israelWeekday, todayInIsrael } from "@/lib/format";
+import { sendBrideEmail } from "@/lib/email/bride-emails";
+import { dateToIsraelLocal, israelLocalToDate, todayInIsrael } from "@/lib/format";
 
 /*
  * The life of a bride's file – every status change goes through this file.
@@ -76,16 +66,7 @@ export async function approveBride(
   );
   if (!bride) return { ok: false, error: "לא ניתן לאשר כלה במצב הנוכחי" };
 
-  await sendEmail(
-    approvedEmail({
-      to: bride.email,
-      firstName: bride.firstName,
-      amount: formatShekels(input.amountAgorot),
-      expiresOn: formatDate(input.expiresOn),
-      shopLink: `${env().APP_URL}/shop`,
-    }),
-    { brideId, template: "bride_approved" },
-  );
+  await sendBrideEmail("bride_approved", bride);
   return { ok: true };
 }
 
@@ -99,10 +80,7 @@ export async function rejectBride(brideId: string, actor: Actor, reason: string)
   );
   if (!bride) return { ok: false, error: "לא ניתן לדחות כלה במצב הנוכחי (ייתכן שכבר הזמינה)" };
 
-  await sendEmail(rejectedEmail({ to: bride.email, firstName: bride.firstName, reason: cleanReason }), {
-    brideId,
-    template: "bride_rejected",
-  });
+  await sendBrideEmail("bride_rejected", bride);
   return { ok: true };
 }
 
@@ -167,32 +145,10 @@ export async function placeOrder(brideId: string, cart: CartLine[]): Promise<Wor
     return { ok: false, error: "סכום ההזמנה גבוה מהסכום שהוקצב" };
   }
 
-  const lines: OrderLine[] = items.map((i) => ({
-    name: i.name,
-    size: i.size,
-    color: i.color,
-    quantity: i.quantity,
-    total: formatShekels(i.unitPriceAgorot * i.quantity),
-  }));
-  const total = formatShekels(totalAgorot);
-  await sendEmail(orderConfirmationEmail({ to: result.email, firstName: result.firstName, lines, total }), {
-    brideId,
-    template: "order_confirmation",
-  });
-  await sendEmail(
-    newOrderAdminEmail({
-      to: env().ADMIN_NOTIFY_EMAIL,
-      fullName: `${result.firstName} ${result.lastName}`,
-      lines,
-      total,
-      link: `${env().APP_URL}/admin/brides/${brideId}`,
-    }),
-    { brideId, template: "order_new_admin" },
-  );
+  await sendBrideEmail("order_confirmation", result);
+  await sendBrideEmail("order_new_admin", result);
   return { ok: true };
 }
-
-const pickupText = (d: Date) => `${israelWeekday(d)}, ${formatDateTime(d)}`;
 
 /** Manager sets (or changes) the pickup date, time and address. */
 export async function schedulePickup(
@@ -219,10 +175,7 @@ export async function schedulePickup(
     .values({ key: "last_pickup_address", value: address })
     .onConflictDoUpdate({ target: schema.settings.key, set: { value: address } });
 
-  await sendEmail(
-    pickupScheduledEmail({ to: bride.email, firstName: bride.firstName, when: pickupText(pickupAt), address }),
-    { brideId, template: "pickup_scheduled" },
-  );
+  await sendBrideEmail("pickup_scheduled", bride);
   return { ok: true };
 }
 
@@ -285,10 +238,7 @@ export async function sendPickupReminders(): Promise<number> {
       type: "pickup.reminder_sent",
       payload: { pickupAt: dateToIsraelLocal(b.pickupAt!) },
     });
-    await sendEmail(
-      pickupReminderEmail({ to: b.email, firstName: b.firstName, when: pickupText(b.pickupAt!), address: b.pickupAddress ?? "" }),
-      { brideId: b.id, template: "pickup_reminder" },
-    );
+    await sendBrideEmail("pickup_reminder", b);
   }
   return due.length;
 }
