@@ -56,7 +56,7 @@
 | `MAINTAINER_EMAIL` | המייל שלכם (התראות על תקלות) |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | משלב 2 |
 
-   `SESSION_SECRET` נוצר אוטומטית. `APP_URL`, `ADMIN_NOTIFY_EMAIL`, `EMAIL_FROM`, `CONTACT_EMAIL` כבר מוגדרים בקובץ. אפשר להוסיף `CONTACT_PHONE` (טלפון לתיאום שיופיע בכל מייל – המיילים לא מקבלים תשובות).
+   `SESSION_SECRET` נוצר אוטומטית. `APP_URL`, `ADMIN_NOTIFY_EMAIL`, `EMAIL_FROM`, `CONTACT_EMAIL` כבר מוגדרים בקובץ. (`CONTACT_EMAIL` היא כתובת הקשר שמופיעה בכל מייל – המיילים לא מקבלים תשובות).
 3. **Apply**. ה-deploy הראשון יוצר את הטבלאות ומכניס את 15 המוצרים. בסוף תקבלו כתובת זמנית `https://royal-brides-xxxx.onrender.com`.
 4. בדיקה: `https://<הכתובת הזמנית>/api/health` צריך להחזיר `{"ok":true}`.
 5. **זמנית**, עד חיבור הדומיין: שנו את `APP_URL` לכתובת הזמנית (כדי שהקישורים במיילים יעבדו בבדיקות). אחרי שלב 7 – החזירו.

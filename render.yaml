@@ -21,8 +21,6 @@ services:
         value: "כלות מלכות <noreply@royalbrides.co.il>"
       - key: CONTACT_EMAIL
         value: bracha@bjs.co.il
-      - key: CONTACT_PHONE
-        sync: false
       - key: SESSION_SECRET
         generateValue: true
       - key: CRON_SECRET

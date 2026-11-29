@@ -11,14 +11,10 @@ export function escapeHtml(s: string) {
   );
 }
 
-/** How brides can reach us (emails are no-reply). Set CONTACT_EMAIL / CONTACT_PHONE on the server. */
+/** How brides can reach us (emails are no-reply). Set CONTACT_EMAIL on the server. */
 function contactHtml() {
   const email = process.env.CONTACT_EMAIL?.trim() || "bracha@bjs.co.il";
-  const phone = process.env.CONTACT_PHONE?.trim();
-  const mail = `<a href="mailto:${escapeHtml(email)}" style="color:${GOLD_DARK}" dir="ltr">${escapeHtml(email)}</a>`;
-  return phone
-    ? `${mail} או בטלפון <a href="tel:${escapeHtml(phone.replace(/[^\d+]/g, ""))}" style="color:${GOLD_DARK}" dir="ltr">${escapeHtml(phone)}</a>`
-    : mail;
+  return `<a href="mailto:${escapeHtml(email)}" style="color:${GOLD_DARK}" dir="ltr">${escapeHtml(email)}</a>`;
 }
 
 function layout(title: string, body: string) {
