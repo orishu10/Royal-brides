@@ -7,7 +7,7 @@ export const metadata: Metadata = { robots: { index: true, follow: false } };
 // Home page – the layout of the original Wix site, with clear "register" / "log in" buttons.
 export default function HomePage() {
   return (
-    <main className="bg-silk flex min-h-dvh flex-col items-center px-6 py-10 text-center sm:py-14">
+    <main className="bg-photo-home flex min-h-dvh flex-col items-center px-6 py-10 text-center sm:py-14">
       <div className="flex w-full max-w-md flex-1 flex-col items-center justify-center">
         <Image
           src="/brand/logo-full.png"

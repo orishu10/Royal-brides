@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "כניסת מנהלת | כלות מ�
 export default async function AdminLoginPage() {
   if (await getAdmin()) redirect("/admin");
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-8">
+    <main className="bg-photo-soft flex min-h-dvh flex-col items-center justify-center px-4 py-8">
       <Image src="/brand/logo-rb.png" alt="" width={670} height={552} className="mb-5 h-auto w-20" />
       <LoginForm />
     </main>

@@ -32,11 +32,18 @@ body {
   }
 }
 
-/* Soft "silk" sheen for the home page background. */
-.bg-silk {
+/* Photo backgrounds (silk & pearls, as on the original site).
+   home: pearls at the bottom; soft: calmer version behind forms and login screens. */
+.bg-photo-home {
   background:
-    radial-gradient(110% 70% at 15% 0%, #ffffff 0%, transparent 60%),
-    radial-gradient(90% 60% at 90% 100%, #ece5d8 0%, transparent 65%),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.15) 55%, transparent),
+    url("/brand/bg-home.webp") center bottom / cover no-repeat,
+    var(--color-cream);
+}
+.bg-photo-soft {
+  background:
+    linear-gradient(rgb(246 243 239 / 0.72), rgb(246 243 239 / 0.72)),
+    url("/brand/bg-soft.webp") center / cover no-repeat,
     var(--color-cream);
 }
 

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "מדיניות פרטיות | כלו
 // When the text changes, bump PRIVACY_POLICY_VERSION in src/lib/application.ts.
 export default function PrivacyPage() {
   return (
-    <main className="bg-cream min-h-dvh px-4 py-10">
+    <main className="bg-photo-soft min-h-dvh px-4 py-10">
       <article className="mx-auto max-w-2xl space-y-5 rounded-2xl bg-white p-6 leading-relaxed shadow-sm sm:p-10">
         <h1 className="text-2xl font-bold">מדיניות פרטיות</h1>
         <p className="text-sm text-muted">עודכן: נובמבר 2026</p>

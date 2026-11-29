@@ -8,6 +8,6 @@ export const metadata: Metadata = { title: "טופס בקשה לזכאות | כ�
 export default async function ApplyPage() {
   const allowed = await hasApplyAccess();
   return (
-    <main className="min-h-dvh px-4 py-8">{allowed ? <ApplicationForm /> : <AccessCodeForm />}</main>
+    <main className="bg-photo-soft min-h-dvh px-4 py-8">{allowed ? <ApplicationForm /> : <AccessCodeForm />}</main>
   );
 }
