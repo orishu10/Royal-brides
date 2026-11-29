@@ -35,7 +35,7 @@ export function DecisionForms({
       </div>
 
       {open === "approve" && (
-        <form onSubmit={approve} className="space-y-3 rounded-xl border border-rose/40 bg-blush p-4">
+        <form onSubmit={approve} className="space-y-3 rounded-xl border border-gold/40 bg-cream p-4">
           <p className="font-semibold">אישור – הקצאת סכום לכלה</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">

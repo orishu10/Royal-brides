@@ -33,7 +33,8 @@ test("full bride journey", async ({ browser }) => {
 
   // 1. Application form (step 1 is validated before moving on)
   await bride.goto("/");
-  await bride.getByRole("link", { name: "בדיקת זכאות" }).click();
+  await expect(bride.getByRole("link", { name: "התחברות" })).toBeVisible();
+  await bride.getByRole("link", { name: "הרשמה" }).click();
   await bride.fill("#code", "06130");
   await bride.click("button:has-text('כניסה')");
   await bride.click("button:has-text('המשך למסמכים')");
@@ -63,6 +64,7 @@ test("full bride journey", async ({ browser }) => {
   await bride.check("input[name=privacyConsent]");
   await bride.click("button:has-text('שליחת הבקשה')");
   await expect(bride.getByRole("heading", { name: "תודה על מילוי השאלון!" })).toBeVisible();
+  await expect(bride).toHaveURL(/\/$/, { timeout: 12_000 }); // returns to the home page by itself
   expect(emails("application_received")).toHaveLength(1);
   expect(emails("application_new_admin")).toHaveLength(1);
 

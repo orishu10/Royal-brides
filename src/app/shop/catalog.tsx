@@ -94,7 +94,7 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
                   key={c ?? "all"}
                   onClick={() => setCategory(c)}
                   aria-pressed={category === c}
-                  className={`min-h-11 rounded-full px-5 text-sm font-semibold transition ${category === c ? "bg-ink text-white" : "bg-white hover:bg-petal"}`}
+                  className={`min-h-11 rounded-full px-5 text-sm font-semibold transition ${category === c ? "bg-ink text-white" : "bg-white hover:bg-sand"}`}
                 >
                   {c ?? "כל המוצרים"}
                 </button>
@@ -103,9 +103,9 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
           )}
         </div>
         {/* Budget – an arch */}
-        <div className="card rounded-t-[90px] rounded-b-3xl px-6 pt-6 pb-4 text-center sm:w-80">
+        <div className="card rounded-3xl px-6 pt-6 pb-4 text-center sm:w-80">
           <div className="text-sm text-muted">נותר לך לבחירה</div>
-          <div className={`font-display text-4xl leading-tight ${remaining < 0 ? "text-red-700" : "text-rose"}`}>{formatShekels(remaining)}</div>
+          <div className={`font-display text-4xl leading-tight ${remaining < 0 ? "text-red-700" : "text-gold"}`}>{formatShekels(remaining)}</div>
           <div className="text-sm text-muted">
             מתוך {formatShekels(budgetAgorot)} · עד {props.expiresOn}
           </div>
@@ -129,13 +129,13 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
             role="dialog"
             aria-label="הסל שלי"
           >
-            <div className="flex items-center justify-between border-b border-petal p-4">
+            <div className="flex items-center justify-between border-b border-sand p-4">
               <h2 className="font-display text-2xl">הסל שלי</h2>
               <button onClick={() => setCartOpen(false)} aria-label="סגירה" className="text-2xl leading-none">
                 ×
               </button>
             </div>
-            <ul className="flex-1 divide-y divide-petal/70 overflow-y-auto px-4">
+            <ul className="flex-1 divide-y divide-sand/70 overflow-y-auto px-4">
               {cart.map((l) => {
                 const p = byId.get(l.productId)!;
                 const k = lineKey(l);
@@ -148,14 +148,14 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button onClick={() => setQuantity(k, l.quantity - 1)} className="h-8 w-8 rounded border border-petal" aria-label="הפחתה">
+                      <button onClick={() => setQuantity(k, l.quantity - 1)} className="h-8 w-8 rounded border border-sand" aria-label="הפחתה">
                         −
                       </button>
                       <span className="w-6 text-center tabular-nums">{l.quantity}</span>
                       <button
                         onClick={() => setQuantity(k, Math.min(l.quantity + 1, MAX_QUANTITY_PER_LINE))}
                         disabled={p.priceAgorot > remaining}
-                        className="h-8 w-8 rounded border border-petal disabled:opacity-40"
+                        className="h-8 w-8 rounded border border-sand disabled:opacity-40"
                         aria-label="הוספה"
                       >
                         +
@@ -167,7 +167,7 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
               })}
               {cart.length === 0 && <li className="py-10 text-center text-muted">הסל ריק</li>}
             </ul>
-            <div className="space-y-3 border-t border-petal p-4">
+            <div className="space-y-3 border-t border-sand p-4">
               <div className="flex justify-between font-bold">
                 <span>סה&quot;כ</span>
                 <span>{formatShekels(total)}</span>
@@ -192,7 +192,7 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
       {done && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" role="dialog" aria-modal="true">
           <div className="arch w-full max-w-sm bg-white p-2.5 shadow-xl">
-            <div className="arch border border-rose px-6 pt-12 pb-7 text-center">
+            <div className="arch border border-gold px-6 pt-12 pb-7 text-center">
             <Pearls />
             <h2 className="mt-4 font-display text-3xl">תודה שרכשת!</h2>
             <p className="mt-3 leading-relaxed text-muted">
@@ -227,8 +227,8 @@ function ProductCard({
   const tooExpensive = p.priceAgorot > remaining;
 
   return (
-    <div className="card flex flex-col rounded-t-[160px] rounded-b-3xl p-2 pb-3">
-      <div className="arch-frame flex items-center justify-center overflow-hidden border border-line bg-petal">
+    <div className="card flex flex-col rounded-3xl p-2 pb-3">
+      <div className="arch-frame flex items-center justify-center overflow-hidden border border-line bg-sand">
         {p.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- served by our own route, already sized
           <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" loading="lazy" />

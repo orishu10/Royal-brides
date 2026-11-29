@@ -1,53 +1,71 @@
 @import "tailwindcss";
 
 /*
- * Design "D · Rose Arch": blush + rose from "Rose & Pearls", arches from "Ivory Couture".
+ * Brand palette (from the original Wix site): #F6F3EF · #D9CFB1 · #A18868 · #FFFFFF
+ * gold-dark / ink / muted are darker shades of the same palette, for readable text (WCAG AA).
  * Change colors here to re-theme the whole site.
  */
 @theme {
-  --color-blush: #fbf3f1; /* page background */
-  --color-petal: #f5e4e2; /* soft fills, chips, image placeholders */
-  --color-line: #e8c9cc; /* borders */
-  --color-rose: #8e4352; /* primary: buttons, links, accents */
-  --color-rose-dark: #6f2f3d; /* hover / link text */
-  --color-ink: #4a2b31; /* main text */
-  --color-muted: #6e4d53; /* secondary text (4.5:1 on blush) */
-  --color-sage: #e6eee6; /* category tags, success */
+  --color-cream: #f6f3ef; /* page background */
+  --color-sand: #d9cfb1; /* soft fills: upload tiles, chips, header */
+  --color-line: #e4dccb; /* borders */
+  --color-gold: #a18868; /* primary: buttons, headings, accents */
+  --color-gold-dark: #7a6446; /* links and small gold text (5:1 on cream) */
+  --color-ink: #3b3229; /* main text */
+  --color-muted: #675a4b; /* secondary text */
+  --color-sage: #e6eee6; /* success */
   --color-sage-ink: #4f6351;
   --font-sans: "Assistant Variable", Arial, sans-serif;
-  --font-display: "Bellefair", Georgia, serif;
+  --font-display: "Assistant Variable", Arial, sans-serif;
 }
 
 body {
-  background: var(--color-blush);
+  background: var(--color-cream);
   color: var(--color-ink);
 }
 
+@layer base {
+  /* Headings: bold, like the original site. */
+  .font-display {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Soft "silk" sheen for the home page background. */
+.bg-silk {
+  background:
+    radial-gradient(110% 70% at 15% 0%, #ffffff 0%, transparent 60%),
+    radial-gradient(90% 60% at 90% 100%, #ece5d8 0%, transparent 65%),
+    var(--color-cream);
+}
+
 @utility field {
-  @apply w-full rounded-2xl border border-line bg-[#fffcfb] px-3.5 py-2.5 text-base outline-none transition focus:border-rose focus:ring-2 focus:ring-rose/20 aria-invalid:border-2 aria-invalid:border-red-700;
+  @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-base outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/25 aria-invalid:border-2 aria-invalid:border-red-700;
 }
 @utility btn {
   @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 py-3 font-bold transition disabled:cursor-not-allowed disabled:opacity-50;
 }
+/* White on #A18868 needs large bold text to stay readable (≥19px bold). */
 @utility btn-primary {
-  @apply btn bg-rose text-white shadow-[0_8px_20px_rgba(142,67,82,0.22)] hover:bg-rose-dark;
+  @apply btn bg-gold text-[1.2rem] text-white shadow-[0_8px_20px_rgba(161,136,104,0.28)] hover:bg-gold-dark;
 }
 @utility btn-outline {
-  @apply btn border-2 border-rose text-rose-dark hover:bg-petal;
+  @apply btn border-2 border-gold bg-white/70 text-gold-dark hover:bg-sand/40;
 }
 @utility btn-soft {
-  @apply btn bg-petal text-rose-dark hover:bg-line;
+  @apply btn bg-sand/60 text-ink hover:bg-sand;
 }
 
-/* The arch: a large rounded top. Browsers shrink the radius to a perfect half-circle on narrow boxes. */
+/* Framed card: softly rounded (formerly an arch). */
 @utility arch {
-  border-radius: 200px 200px 24px 24px;
+  border-radius: 28px;
 }
-/* Square picture frame with an exact half-circle top. */
+/* Square product picture frame. */
 @utility arch-frame {
   aspect-ratio: 1 / 1;
-  border-radius: 50% 50% 14px 14px / 50% 50% 14px 14px;
+  border-radius: 18px;
 }
 @utility card {
-  @apply rounded-3xl bg-white shadow-[0_8px_24px_rgba(142,67,82,0.08)];
+  @apply rounded-3xl bg-white shadow-[0_8px_24px_rgba(122,100,70,0.08)];
 }

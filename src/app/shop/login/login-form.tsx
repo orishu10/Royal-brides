@@ -61,7 +61,7 @@ export function BrideLoginForm() {
         {pending ? "רגע..." : state.step === "email" ? "שליחת קוד" : "כניסה"}
       </button>
       {state.step === "code" && (
-        <button type="submit" name="resend" value="1" disabled={pending} className="text-sm text-rose-dark underline">
+        <button type="submit" name="resend" value="1" disabled={pending} className="text-sm text-gold-dark underline">
           לא קיבלתי – שלחו שוב
         </button>
       )}

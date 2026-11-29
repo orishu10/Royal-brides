@@ -41,7 +41,7 @@ export default async function ShopPage() {
   } else if (bride.status === "ordered" || bride.status === "pickup_scheduled") {
     const order = await getOrderForBride(bride.id);
     content = (
-      <section className="card mx-auto max-w-xl rounded-t-[120px] px-6 pt-12 pb-6">
+      <section className="card mx-auto max-w-xl px-6 pt-12 pb-6">
         <h1 className="mb-5 text-center font-display text-3xl">ההזמנה שלך</h1>
         {bride.status === "pickup_scheduled" && bride.pickupAt ? (
           <div className="mb-5 rounded-2xl bg-sage p-4 text-sage-ink">
@@ -50,7 +50,7 @@ export default async function ShopPage() {
             <p className="mt-1 text-sm">נא לתאם הגעה יום לפני המועד.</p>
           </div>
         ) : (
-          <p className="mb-5 rounded-2xl bg-petal p-4">ההזמנה התקבלה. נעדכן אותך במייל על מועד ומקום האיסוף.</p>
+          <p className="mb-5 rounded-2xl bg-sand p-4">ההזמנה התקבלה. נעדכן אותך במייל על מועד ומקום האיסוף.</p>
         )}
         {order && <OrderSummary order={order} />}
       </section>
@@ -64,7 +64,7 @@ export default async function ShopPage() {
           : bride.status === "rejected"
             ? "לצערנו הבקשה לא אושרה. לפרטים ניתן להשיב למייל שקיבלת."
             : "תוקף הזכאות להזמנה הסתיים. לבירורים ניתן לפנות אלינו במייל.";
-    content = <p className="card mx-auto max-w-md rounded-t-[120px] px-8 pt-14 pb-8 text-center text-lg">{message}</p>;
+    content = <p className="card mx-auto max-w-md px-8 pt-14 pb-8 text-center text-lg">{message}</p>;
   }
 
   return (
@@ -74,7 +74,7 @@ export default async function ShopPage() {
           <Image src="/brand/logo-rb.png" alt="כלות מלכות" width={670} height={552} className="h-9 w-auto" />
           <span className="font-display text-xl">שלום {bride.firstName}</span>
           <form action={logout} className="ms-auto">
-            <button className="min-h-11 px-2 text-sm text-rose-dark hover:underline">יציאה</button>
+            <button className="min-h-11 px-2 text-sm text-gold-dark hover:underline">יציאה</button>
           </form>
         </div>
       </header>

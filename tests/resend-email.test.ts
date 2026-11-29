@@ -45,6 +45,8 @@ describe("resend email", () => {
     expect(await sendBrideEmail("bride_approved", b.id)).toEqual({ ok: true });
     expect(sent[0].to).toBe("resend@example.com");
     expect(sent[0].html).toContain("₪700");
+    expect((sent[0] as { noReply?: boolean }).noReply).toBe(true); // approval email: no reply
+    expect(sent[0].html).toContain("אין להשיב");
   });
 
   it("sends manager emails to the configured manager address", async () => {

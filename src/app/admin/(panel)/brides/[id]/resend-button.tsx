@@ -21,7 +21,7 @@ export function ResendButton({ brideId, template, label }: { brideId: string; te
             setResult(res?.ok ? "✓ נשלח" : res?.error ?? "שגיאה");
           });
         }}
-        className="min-h-8 rounded-full bg-petal px-3 text-xs font-bold text-rose-dark hover:bg-line disabled:opacity-50"
+        className="min-h-8 rounded-full bg-sand px-3 text-xs font-bold text-gold-dark hover:bg-line disabled:opacity-50"
       >
         {pending ? "שולחת..." : "שליחה מחדש"}
       </button>
