@@ -20,7 +20,8 @@ function emails(template: string) {
 }
 
 async function adminLogin(page: Page) {
-  await page.goto("/admin/login");
+  await page.goto("/admin/login"); // old address → redirects to the shared /login screen
+  await expect(page).toHaveURL(/\/login$/);
   await page.fill("#email", "bracha@example.com");
   await page.fill("#password", "E2e-Password-1");
   await page.click("button[type=submit]");
@@ -33,7 +34,8 @@ test("full bride journey", async ({ browser }) => {
 
   // 1. Application form (step 1 is validated before moving on)
   await bride.goto("/");
-  await bride.getByRole("link", { name: "בדיקת זכאות" }).click();
+  await expect(bride.getByRole("link", { name: "התחברות" })).toBeVisible();
+  await bride.getByRole("link", { name: "הרשמה" }).click();
   await bride.fill("#code", "06130");
   await bride.click("button:has-text('כניסה')");
   await bride.click("button:has-text('המשך למסמכים')");
@@ -63,6 +65,7 @@ test("full bride journey", async ({ browser }) => {
   await bride.check("input[name=privacyConsent]");
   await bride.click("button:has-text('שליחת הבקשה')");
   await expect(bride.getByRole("heading", { name: "תודה על מילוי השאלון!" })).toBeVisible();
+  await expect(bride).toHaveURL(/\/$/, { timeout: 12_000 }); // returns to the home page by itself
   expect(emails("application_received")).toHaveLength(1);
   expect(emails("application_new_admin")).toHaveLength(1);
 
@@ -83,13 +86,14 @@ test("full bride journey", async ({ browser }) => {
   await expect(admin.getByText("✓ נשלח")).toBeVisible();
   await expect.poll(() => emails("bride_approved").length).toBe(2);
 
-  // 3. Bride logs in with an emailed code and orders within budget
-  await bride.goto("/shop");
-  await bride.fill("input[name=email]", BRIDE_EMAIL);
-  await bride.click("button:has-text('שליחת קוד')");
-  await expect(bride.locator("input[name=code]")).toBeVisible();
-  const code = emails("login_code").at(-1)!.match(/>(\d{6})</)![1];
-  await bride.fill("input[name=code]", code);
+  // 3. Bride logs in (home → "התחברות") with email + her ID number, and orders within budget
+  await bride.goto("/");
+  await bride.getByRole("link", { name: "התחברות" }).click();
+  await bride.fill("#email", BRIDE_EMAIL);
+  await bride.fill("#password", "000000000");
+  await bride.click("button:has-text('כניסה')");
+  await expect(bride.getByText('דוא"ל או סיסמה שגויים')).toBeVisible(); // wrong ID
+  await bride.fill("#password", "123456782");
   await bride.click("button:has-text('כניסה')");
   await expect(bride.getByText("נותר לך")).toBeVisible();
 
@@ -125,9 +129,11 @@ test("full bride journey", async ({ browser }) => {
   await expect(admin.getByRole("link", { name: "שרה כהן" })).toBeVisible();
 });
 
-test("admin pages and documents need login", async ({ page }) => {
+test("admin pages, documents and the shop need login", async ({ page }) => {
   await page.goto("/admin");
-  await expect(page).toHaveURL(/\/admin\/login/);
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto("/shop");
+  await expect(page).toHaveURL(/\/login$/);
   const res = await page.request.get("/admin/documents/00000000-0000-0000-0000-000000000000");
   expect(res.status()).toBe(401);
 });

@@ -17,7 +17,7 @@ export function PickupForm(props: { brideId: string; defaultDateTime: string; de
     );
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-rose/40 bg-blush p-4">
+    <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-gold/40 bg-cream p-4">
       <p className="font-semibold">{props.isChange ? "שינוי מועד האיסוף" : "קביעת מועד איסוף"}</p>
       <label className="block">
         <span className="mb-1 block text-sm">תאריך ושעה</span>
@@ -52,7 +52,7 @@ export function CloseFileButton({ brideId, label }: { brideId: string; label: st
             if (res && !res.ok) setError(res.error);
           });
         }}
-        className="btn w-full border-2 border-ink/70 text-ink hover:bg-petal"
+        className="btn w-full border-2 border-ink/70 text-ink hover:bg-sand"
       >
         {pending ? "סוגרת..." : label}
       </button>

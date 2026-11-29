@@ -5,6 +5,7 @@ import { Resend } from "resend";
 import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 
+/** All emails are no-reply (sent from noreply@, no Reply-To); contact details are in the email footer. */
 export type Email = { to: string; subject: string; html: string };
 
 /**
@@ -19,7 +20,6 @@ export async function sendEmail(email: Email, opts: { brideId?: string; template
     if (e.RESEND_API_KEY) {
       const res = await new Resend(e.RESEND_API_KEY).emails.send({
         from: e.EMAIL_FROM,
-        replyTo: e.EMAIL_REPLY_TO,
         to: email.to,
         subject: email.subject,
         html: email.html,

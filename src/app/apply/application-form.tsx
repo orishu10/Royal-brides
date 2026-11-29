@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { HumanCheck } from "@/components/human-check";
@@ -151,12 +152,12 @@ export function ApplicationForm() {
     <>
       <form ref={formRef} onSubmit={onSubmit} onChange={onFieldChange} noValidate className="mx-auto max-w-2xl">
         {/* Arched header with progress */}
-        <header className="rounded-t-[160px] border border-b-0 border-line bg-white px-6 pt-9 pb-5 text-center">
+        <header className="rounded-t-3xl border border-b-0 border-line bg-white px-6 pt-9 pb-5 text-center">
           <Image src="/brand/logo-rb.png" alt="" width={670} height={552} className="mx-auto h-9 w-auto" />
           <h1 className="mt-2 font-display text-3xl">טופס בקשה לזכאות</h1>
           <div className="mt-3 flex justify-center gap-1.5" aria-hidden="true">
-            <span className="h-1 w-14 rounded-full bg-rose" />
-            <span className={`h-1 w-14 rounded-full ${step === 2 ? "bg-rose" : "bg-[#ead3d4]"}`} />
+            <span className="h-1 w-14 rounded-full bg-gold" />
+            <span className={`h-1 w-14 rounded-full ${step === 2 ? "bg-gold" : "bg-sand"}`} />
           </div>
           <p className="mt-1.5 text-sm text-muted">שלב {step} מתוך 2 · {step === 1 ? "פרטים אישיים" : "מסמכים"}</p>
         </header>
@@ -164,7 +165,7 @@ export function ApplicationForm() {
         <div className="rounded-b-3xl border border-t-0 border-line bg-white px-5 pb-7 sm:px-9">
           {/* ---------- Step 1: personal details ---------- */}
           <div hidden={step !== 1}>
-            <div className="rounded-2xl bg-petal/60 p-4 text-[15px] leading-relaxed">
+            <div className="rounded-2xl bg-sand/60 p-4 text-[15px] leading-relaxed">
               <p>כלה יקרה, אנא מלאי את הטופס במלואו, והקפידי להעלות את כל המסמכים.</p>
               <p className="mt-2 font-bold">חשוב מאוד!</p>
               <ul className="list-disc space-y-1 pr-5">
@@ -223,10 +224,10 @@ export function ApplicationForm() {
             </div>
 
             <label className="mt-7 flex items-start gap-3">
-              <input type="checkbox" name="privacyConsent" className="mt-1 h-5 w-5 shrink-0 accent-rose" aria-invalid={!!errors.privacyConsent} />
+              <input type="checkbox" name="privacyConsent" className="mt-1 h-5 w-5 shrink-0 accent-gold" aria-invalid={!!errors.privacyConsent} />
               <span>
                 קראתי ואני מסכימה ל
-                <Link href="/privacy" target="_blank" className="text-rose-dark underline">
+                <Link href="/privacy" target="_blank" className="text-gold-dark underline">
                   מדיניות הפרטיות
                 </Link>
                 , ולשמירת הפרטים והמסמכים לצורך בדיקת הבקשה וליווי.
@@ -268,7 +269,7 @@ function Field(props: { label: string; name: string; error?: string; children: R
   return (
     <div>
       <label htmlFor={props.name} className="mb-1 block text-sm font-semibold">
-        {props.label} <span className="text-rose">*</span>
+        {props.label} <span className="text-gold">*</span>
       </label>
       {props.children}
       {props.error && <p className="mt-1 text-sm text-red-700">{props.error}</p>}
@@ -281,19 +282,19 @@ function FileField({ name, label, error }: { name: string; label: string; error?
   return (
     <div>
       <label
-        className={`flex h-full cursor-pointer flex-col items-center gap-1 rounded-t-[50px] rounded-b-2xl border px-2 pt-4 pb-3 text-center text-sm font-semibold transition ${
+        className={`flex h-full cursor-pointer flex-col items-center gap-1 rounded-2xl border px-2 pt-4 pb-3 text-center text-sm font-semibold transition ${
           fileName
             ? "border-sage-ink/40 bg-sage"
             : error
               ? "border-2 border-red-700 bg-red-50"
-              : "border-dashed border-[#c99aa1] bg-blush hover:bg-petal"
+              : "border-dashed border-gold/60 bg-cream hover:bg-sand/50"
         }`}
       >
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
           {fileName ? (
             <path d="M3 9.5 L7 13 L15 5" fill="none" stroke="#4F6351" strokeWidth="2" />
           ) : (
-            <path d="M9 3 V15 M3 9 H15" fill="none" stroke="#8E4352" strokeWidth="2" />
+            <path d="M9 3 V15 M3 9 H15" fill="none" stroke="#7A6446" strokeWidth="2" />
           )}
         </svg>
         {label}
@@ -313,13 +314,28 @@ function FileField({ name, label, error }: { name: string; label: string; error?
   );
 }
 
+const REDIRECT_SECONDS = 6;
+
+/** Shown after a successful submit; returns to the home page by itself after a few seconds. */
 function ThankYouDialog() {
+  const router = useRouter();
+  const [seconds, setSeconds] = useState(REDIRECT_SECONDS);
+
+  useEffect(() => {
+    if (seconds <= 0) {
+      router.push("/");
+      return;
+    }
+    const t = setTimeout(() => setSeconds((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [seconds, router]);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" role="dialog" aria-modal="true">
       <div className="arch w-full max-w-sm bg-white p-2.5 shadow-xl">
-        <div className="arch border border-rose px-6 pt-12 pb-7 text-center">
+        <div className="arch border border-gold px-6 pt-10 pb-7 text-center">
           <Pearls />
-          <h2 className="mt-4 font-display text-3xl">תודה על מילוי השאלון!</h2>
+          <h2 className="mt-4 font-display text-3xl text-gold-dark">תודה על מילוי השאלון!</h2>
           <p className="mt-3 leading-relaxed text-muted">
             הבקשה והמסמכים התקבלו בהצלחה.
             <br />
@@ -328,6 +344,9 @@ function ThankYouDialog() {
           <Link href="/" className="btn-primary mt-6 w-full">
             חזרה לדף הבית
           </Link>
+          <p className="mt-3 text-sm text-muted" aria-live="polite">
+            חוזרות לדף הבית בעוד {seconds} שניות...
+          </p>
         </div>
       </div>
     </div>

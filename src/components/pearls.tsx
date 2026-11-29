@@ -6,7 +6,7 @@ export function Pearls({ className = "" }: { className?: string }) {
       {sizes.map((s, i) => (
         <span
           key={i}
-          className={`rounded-full ${i === 2 ? "bg-rose" : i % 2 ? "bg-[#e2c2c5]" : "bg-[#ead3d4]"}`}
+          className={`rounded-full ${i === 2 ? "bg-gold" : i % 2 ? "bg-[#cbbd98]" : "bg-[#e4dccb]"}`}
           style={{ width: s, height: s }}
         />
       ))}

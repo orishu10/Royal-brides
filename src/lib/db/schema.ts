@@ -155,15 +155,6 @@ export const settings = pgTable("settings", {
   value: text("value").notNull(),
 });
 
-export const otpCodes = pgTable("otp_codes", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  email: text("email").notNull(),
-  codeHash: text("code_hash").notNull(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  attempts: integer("attempts").notNull().default(0),
-  createdAt: createdAt(),
-});
-
 export type Bride = typeof brides.$inferSelect;
 export type DocumentKind = (typeof documentKind.enumValues)[number];
 export type Product = typeof products.$inferSelect;

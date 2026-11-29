@@ -45,6 +45,7 @@ describe("resend email", () => {
     expect(await sendBrideEmail("bride_approved", b.id)).toEqual({ ok: true });
     expect(sent[0].to).toBe("resend@example.com");
     expect(sent[0].html).toContain("₪700");
+    expect(sent[0].html).toContain("אין להשיב");
   });
 
   it("sends manager emails to the configured manager address", async () => {
@@ -62,8 +63,24 @@ describe("resend email", () => {
   });
 
   it("only allows known templates (login codes are never resent)", () => {
-    expect(isResendable("login_code")).toBe(false);
     expect(isResendable("bride_approved")).toBe(true);
     expect(Object.keys(RESENDABLE_TEMPLATES)).toHaveLength(8);
+  });
+});
+
+describe("no-reply emails", () => {
+  it("every email says it's automatic and shows contact details instead of 'reply to this email'", async () => {
+    const t = await import("@/lib/email/templates");
+    const all = [
+      t.applicationReceivedEmail({ to: "a", firstName: "א" }),
+      t.rejectedEmail({ to: "a", firstName: "א", reason: null }),
+      t.pickupScheduledEmail({ to: "a", firstName: "א", when: "מחר", address: "כאן" }),
+      t.pickupReminderEmail({ to: "a", firstName: "א", when: "מחר", address: "כאן" }),
+    ];
+    for (const e of all) {
+      expect(e.html).toContain("אין להשיב עליו");
+      expect(e.html).toContain("bracha@bjs.co.il");
+      expect(e.html).not.toMatch(/בהשבה|להשיב למייל/);
+    }
   });
 });
