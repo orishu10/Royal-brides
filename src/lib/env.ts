@@ -13,7 +13,9 @@ const schema = z.object({
 
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("כלות מלכות <noreply@royalbrides.co.il>"),
-  EMAIL_REPLY_TO: z.string().email().optional(),
+  // Shown in every email footer (emails are no-reply)
+  CONTACT_EMAIL: z.string().email().optional(),
+  CONTACT_PHONE: z.string().optional(),
 
   R2_ACCOUNT_ID: z
     .string()

@@ -11,6 +11,16 @@ export function escapeHtml(s: string) {
   );
 }
 
+/** How brides can reach us (emails are no-reply). Set CONTACT_EMAIL / CONTACT_PHONE on the server. */
+function contactHtml() {
+  const email = process.env.CONTACT_EMAIL?.trim() || "bracha@bjs.co.il";
+  const phone = process.env.CONTACT_PHONE?.trim();
+  const mail = `<a href="mailto:${escapeHtml(email)}" style="color:${GOLD_DARK}" dir="ltr">${escapeHtml(email)}</a>`;
+  return phone
+    ? `${mail} או בטלפון <a href="tel:${escapeHtml(phone.replace(/[^\d+]/g, ""))}" style="color:${GOLD_DARK}" dir="ltr">${escapeHtml(phone)}</a>`
+    : mail;
+}
+
 function layout(title: string, body: string) {
   return `<!doctype html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head>
@@ -21,7 +31,7 @@ function layout(title: string, body: string) {
         <tr><td style="padding:40px 28px 8px;text-align:center;font-family:Georgia,serif"><div style="font-size:22px;color:${GOLD_DARK}">Royal Brides · כלות מלכות</div><div style="color:#cbbd98;letter-spacing:6px;font-size:14px;margin-top:6px">• • ● • •</div></td></tr>
         <tr><td style="padding:8px 28px 28px;font-size:16px;line-height:1.7;text-align:right" dir="rtl">${body}</td></tr>
       </table>
-      <div style="font-size:12px;color:#675a4b;padding-top:12px">כלות מלכות</div>
+      <div style="font-size:12px;color:#675a4b;padding-top:12px;line-height:1.6">זהו מייל אוטומטי – אין להשיב עליו.<br>לשאלות ניתן לפנות אלינו: ${contactHtml()}</div>
     </td></tr>
   </table>
 </body></html>`;
@@ -57,7 +67,6 @@ export function approvedEmail(p: {
 }): Email {
   const subject = "מזל טוב! הבקשה שלך אושרה – כלות מלכות";
   return {
-    noReply: true,
     to: p.to,
     subject,
     html: layout(
@@ -68,8 +77,7 @@ export function approvedEmail(p: {
           בתוקף עד <b>${escapeHtml(p.expiresOn)}</b>.</p>
        <p>לכניסה לקטלוג יש להזין את כתובת המייל הזו, ונשלח אלייך קוד כניסה.</p>
        ${button(p.shopLink, "לבחירת המוצרים")}
-       <p>בברכת מזל טוב,<br>צוות כלות מלכות</p>
-       <p style="font-size:12px;color:#675a4b;border-top:1px solid #e4dccb;padding-top:12px;margin-top:24px">זהו מייל אוטומטי – אין להשיב עליו.</p>`,
+       <p>בברכת מזל טוב,<br>צוות כלות מלכות</p>`,
     ),
   };
 }
@@ -85,7 +93,7 @@ export function rejectedEmail(p: { to: string; firstName: string; reason?: strin
       `<p>${escapeHtml(p.firstName)} יקרה, שלום.</p>
        <p>לאחר בדיקת הבקשה, לצערנו לא נוכל לאשר אותה הפעם.</p>
        ${p.reason ? `<p><b>סיבה:</b> ${escapeHtml(p.reason)}</p>` : ""}
-       <p>לשאלות ניתן להשיב למייל זה.</p>
+       <p>לשאלות ניתן לפנות אלינו: ${contactHtml()}</p>
        <p>מאחלים לך מזל טוב ובניין עדי עד,<br>צוות כלות מלכות</p>`,
     ),
   };
@@ -161,7 +169,7 @@ export function pickupScheduledEmail(p: { to: string; firstName: string; when: s
        <p>ההזמנה שלך מוכנה! נקבע עבורך מועד איסוף:</p>
        <p style="background:#efe9dd;border-radius:14px;padding:14px 18px;margin:16px 0">
          <b>מתי:</b> ${escapeHtml(p.when)}<br><b>איפה:</b> ${escapeHtml(p.address)}</p>
-       <p><b>חשוב:</b> נא לתאם את ההגעה יום לפני המועד, בהשבה למייל זה.</p>
+       <p><b>חשוב:</b> נא לתאם את ההגעה יום לפני המועד: ${contactHtml()}</p>
        <p>בברכת מזל טוב,<br>צוות כלות מלכות</p>`,
     ),
   };
@@ -179,7 +187,7 @@ export function pickupReminderEmail(p: { to: string; firstName: string; when: st
        <p>תזכורת: מחר נקבע איסוף ההזמנה שלך.</p>
        <p style="background:#efe9dd;border-radius:14px;padding:14px 18px;margin:16px 0">
          <b>מתי:</b> ${escapeHtml(p.when)}<br><b>איפה:</b> ${escapeHtml(p.address)}</p>
-       <p>נא לאשר את הגעתך בהשבה למייל זה.</p>
+       <p>נא לאשר את הגעתך: ${contactHtml()}</p>
        <p>מחכות לך,<br>צוות כלות מלכות</p>`,
     ),
   };

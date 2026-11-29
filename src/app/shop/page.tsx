@@ -62,7 +62,7 @@ export default async function ShopPage() {
         : bride.status === "submitted"
           ? "הבקשה שלך בבדיקה. נעדכן אותך במייל ברגע שתתקבל החלטה."
           : bride.status === "rejected"
-            ? "לצערנו הבקשה לא אושרה. לפרטים ניתן להשיב למייל שקיבלת."
+            ? "לצערנו הבקשה לא אושרה. לפרטים ניתן לפנות אלינו בכתובת שמופיעה במייל שקיבלת."
             : "תוקף הזכאות להזמנה הסתיים. לבירורים ניתן לפנות אלינו במייל.";
     content = <p className="card mx-auto max-w-md px-8 pt-14 pb-8 text-center text-lg">{message}</p>;
   }
