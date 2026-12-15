@@ -31,8 +31,9 @@ function searchFilter(q: string) {
   );
 }
 
+/** A tab's brides, or – when there is a search term – matching brides from ALL tabs (archive included). */
 export async function listBrides(tab: Tab, q: string, page: number) {
-  const where = q.trim() ? and(TABS[tab].where, searchFilter(q)) : TABS[tab].where;
+  const where = q.trim() ? searchFilter(q) : TABS[tab].where;
   const [rows, [{ total }]] = await Promise.all([
     db
       .select({
@@ -46,10 +47,11 @@ export async function listBrides(tab: Tab, q: string, page: number) {
         status: brides.status,
         createdAt: brides.createdAt,
         pickupAt: brides.pickupAt,
+        archivedAt: brides.archivedAt,
       })
       .from(brides)
       .where(where)
-      .orderBy(tab === "pickup" ? asc(brides.pickupAt) : desc(brides.createdAt))
+      .orderBy(tab === "pickup" && !q.trim() ? asc(brides.pickupAt) : desc(brides.createdAt))
       .limit(PAGE_SIZE)
       .offset((page - 1) * PAGE_SIZE),
     db.select({ total: count() }).from(brides).where(where),
@@ -81,7 +83,8 @@ export async function getBrideFile(id: string) {
   if (!bride) return null;
   const [documents, events] = await Promise.all([
     db.select().from(schema.documents).where(eq(schema.documents.brideId, id)).orderBy(asc(schema.documents.uploadedAt)),
-    db.select().from(schema.events).where(eq(schema.events.brideId, id)).orderBy(desc(schema.events.id)),
+    // oldest first – the history reads from the start of the process to its end
+    db.select().from(schema.events).where(eq(schema.events.brideId, id)).orderBy(asc(schema.events.id)),
   ]);
 
   // Previous / next bride in the same tab (newest first).

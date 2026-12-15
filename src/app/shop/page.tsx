@@ -28,6 +28,7 @@ export default async function ShopPage() {
       priceAgorot: p.priceAgorot,
       sizes: p.sizes,
       colors: p.colors,
+      stock: p.stock,
       imageUrl: p.imageKey ? `/product-images/${p.id}?v=${encodeURIComponent(p.imageKey)}` : null,
     }));
     content = (

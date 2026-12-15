@@ -100,6 +100,7 @@ export const products = pgTable("products", {
   category: text("category").notNull(),
   priceAgorot: integer("price_agorot").notNull(),
   imageKey: text("image_key"),
+  stock: integer("stock"), // units left; null = unlimited. Goes down when a bride orders.
   // Options the bride chooses from (e.g. clothing). Empty = no choice needed. No stock tracking.
   sizes: text("sizes").array().notNull().default(sql`'{}'::text[]`),
   colors: text("colors").array().notNull().default(sql`'{}'::text[]`),

@@ -21,7 +21,7 @@ function emails(template: string) {
 
 async function adminLogin(page: Page) {
   await page.goto("/admin/login"); // old address → redirects to the shared /login screen
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login(\?|$)/);
   await page.fill("#email", "bracha@example.com");
   await page.fill("#password", "E2e-Password-1");
   await page.click("button[type=submit]");
@@ -127,13 +127,24 @@ test("full bride journey", async ({ browser }) => {
   await expect(admin.getByText("התיק נסגר ב-")).toBeVisible();
   await admin.goto("/admin?tab=archive");
   await expect(admin.getByRole("link", { name: "שרה כהן" })).toBeVisible();
+
+  // A link to a bride's file (as in Bracha's email), opened while logged out → login → straight to the file
+  const fileUrl = await admin.getByRole("link", { name: "שרה כהן" }).getAttribute("href");
+  const fresh = await (await browser.newContext()).newPage();
+  await fresh.goto(fileUrl!);
+  await expect(fresh).toHaveURL(/\/login\?next=/);
+  await fresh.fill("#email", "bracha@example.com");
+  await fresh.fill("#password", "E2e-Password-1");
+  await fresh.click("button[type=submit]");
+  await expect(fresh).toHaveURL(new RegExp(fileUrl! + "$"));
+  await expect(fresh.getByRole("heading", { name: "שרה כהן" })).toBeVisible();
 });
 
 test("admin pages, documents and the shop need login", async ({ page }) => {
   await page.goto("/admin");
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login(\?|$)/);
   await page.goto("/shop");
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login\?next=%2Fshop$/);
   const res = await page.request.get("/admin/documents/00000000-0000-0000-0000-000000000000");
   expect(res.status()).toBe(401);
 });

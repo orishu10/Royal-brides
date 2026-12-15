@@ -21,6 +21,13 @@ const productSchema = z.object({
   sizes: optionList,
   colors: optionList,
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
+  // empty = unlimited
+  stock: z
+    .string()
+    .trim()
+    .default("")
+    .refine((v) => v === "" || /^\d{1,6}$/.test(v), "מלאי לא תקין (מספר שלם, או ריק = ללא הגבלה)")
+    .transform((v) => (v === "" ? null : Number(v))),
   active: z.literal("on").optional(),
 });
 
@@ -54,6 +61,7 @@ export async function saveProduct(
     sizes: v.sizes,
     colors: v.colors,
     sortOrder: v.sortOrder,
+    stock: v.stock,
     active: v.active === "on",
   };
 

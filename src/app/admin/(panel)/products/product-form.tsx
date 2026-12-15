@@ -14,6 +14,7 @@ export type ProductFormValues = {
   sizes: string;
   colors: string;
   sortOrder: string;
+  stock: string;
   active: boolean;
   imageUrl: string | null;
 };
@@ -58,6 +59,12 @@ export function ProductForm({ product }: { product: ProductFormValues }) {
           <span className="mb-1 block text-sm font-semibold">צבעים</span>
           <input name="colors" defaultValue={product.colors} placeholder="למשל: שחור, לבן, בז'" className="field" />
           <span className="text-xs text-muted">מופרדים בפסיק. ריק = בלי בחירת צבע</span>
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-sm font-semibold">מלאי</span>
+          <input name="stock" type="number" min="0" step="1" defaultValue={product.stock} placeholder="ללא הגבלה" className="field" />
+          <span className="text-xs text-muted">כמה יחידות יש. ריק = ללא הגבלה. יורד אוטומטית בכל הזמנה</span>
+          {err("stock")}
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold">סדר הצגה</span>

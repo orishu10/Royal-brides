@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { isTab, listBrides, PAGE_SIZE, tabCounts, TABS, type Tab } from "@/lib/admin-queries";
+import { isTab, listBrides, PAGE_SIZE, tabCounts, tabOf, TABS, type Tab } from "@/lib/admin-queries";
 import { formatDate, formatDateTime } from "@/lib/format";
 
 export const metadata: Metadata = { title: "כלות | פורטל מנהלת" };
@@ -16,6 +16,7 @@ export default async function BridesListPage({
   const page = Math.max(1, Number(sp.page) || 1);
   const [{ rows, total }, counts] = await Promise.all([listBrides(tab, q, page), tabCounts()]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const searching = q.trim() !== "";
   const href = (p: Record<string, string | number>) =>
     "/admin?" + new URLSearchParams({ tab, ...(q && { q }), ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, String(v)])) });
 
@@ -23,10 +24,14 @@ export default async function BridesListPage({
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <h1 className="font-display text-3xl">כלות</h1>
-        <form className="flex gap-2" action="/admin">
-          <input type="hidden" name="tab" value={tab} />
-          <input name="q" defaultValue={q} placeholder="חיפוש: שם, ת״ז, טלפון, מייל" className="field w-64 py-2" />
+        <form className="flex flex-wrap items-center gap-2" action="/admin">
+          <input name="q" defaultValue={q} placeholder="חיפוש בכל הכלות: שם, ת״ז, טלפון, מייל" className="field w-72 py-2" />
           <button className="btn-outline py-2">חיפוש</button>
+          {searching && (
+            <Link href={`/admin?tab=${tab}`} className="text-sm text-gold-dark hover:underline">
+              ניקוי
+            </Link>
+          )}
         </form>
       </div>
 
@@ -36,14 +41,19 @@ export default async function BridesListPage({
             key={t}
             href={`/admin?tab=${t}`}
             className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
-              t === tab ? "bg-gold text-white" : "bg-white text-ink hover:bg-sand"
+              t === tab && !searching ? "bg-gold text-white" : "bg-white text-ink hover:bg-sand"
             }`}
           >
             {TABS[t].label}
-            <span className={`ms-1.5 ${t === tab ? "text-white/80" : "text-muted"}`}>({counts[t]})</span>
+            <span className={`ms-1.5 ${t === tab && !searching ? "text-white/80" : "text-muted"}`}>({counts[t]})</span>
           </Link>
         ))}
       </nav>
+      {searching && (
+        <p className="mb-3 text-sm text-muted">
+          {total} תוצאות עבור &quot;{q}&quot; בכל הרשימות
+        </p>
+      )}
 
       <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
         <table className="w-full min-w-[720px] text-right text-sm">
@@ -54,7 +64,8 @@ export default async function BridesListPage({
               <th className="px-4 py-3">נייד</th>
               <th className="px-4 py-3">קהילה</th>
               <th className="px-4 py-3">תאריך חתונה</th>
-              <th className="px-4 py-3">{tab === "pickup" ? "איסוף" : "הוגשה"}</th>
+              <th className="px-4 py-3">{tab === "pickup" && !searching ? "איסוף" : "הוגשה"}</th>
+              {searching && <th className="px-4 py-3">רשימה</th>}
             </tr>
           </thead>
           <tbody>
@@ -72,13 +83,18 @@ export default async function BridesListPage({
                 <td className="px-4 py-3">{b.community}</td>
                 <td className="px-4 py-3">{formatDate(b.weddingDate)}</td>
                 <td className="px-4 py-3">
-                  {tab === "pickup" && b.pickupAt ? formatDateTime(b.pickupAt) : formatDate(b.createdAt)}
+                  {tab === "pickup" && !searching && b.pickupAt ? formatDateTime(b.pickupAt) : formatDate(b.createdAt)}
                 </td>
+                {searching && (
+                  <td className="px-4 py-3">
+                    <span className="rounded-full bg-sand/60 px-2.5 py-0.5 text-xs font-semibold">{TABS[tabOf(b)].label}</span>
+                  </td>
+                )}
               </tr>
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-muted">
+                <td colSpan={searching ? 7 : 6} className="px-4 py-10 text-center text-muted">
                   {q ? "לא נמצאו תוצאות" : "אין כלות ברשימה זו"}
                 </td>
               </tr>

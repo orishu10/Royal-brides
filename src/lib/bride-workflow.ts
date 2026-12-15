@@ -11,7 +11,7 @@ import { dateToIsraelLocal, israelLocalToDate, todayInIsrael } from "@/lib/forma
  *
  *   submitted ──approve──► approved ──(bride orders)──► ordered ──schedulePickup──► pickup_scheduled ──close──► archived
  *       │                     │
- *       └──────reject─────────┴──► rejected ──close──► archived
+ *       └──reject──► rejected ──close──► archived
  *
  * Each step: checks the current status, updates in one DB transaction,
  * writes an event to the history, and sends the matching email.
@@ -74,15 +74,20 @@ export async function rejectBride(brideId: string, actor: Actor, reason: string)
   const cleanReason = reason.trim().slice(0, 1000) || null;
   const bride = await transition(
     brideId,
-    ["submitted", "approved"],
+    ["submitted"], // once approved, a file can't be rejected
     { status: "rejected", rejectionReason: cleanReason, budgetAgorot: null, budgetExpiresOn: null },
     { actor, type: "bride.rejected", payload: { reason: cleanReason } },
   );
-  if (!bride) return { ok: false, error: "לא ניתן לדחות כלה במצב הנוכחי (ייתכן שכבר הזמינה)" };
+  if (!bride) return { ok: false, error: "ניתן לדחות רק בקשה שעדיין בבדיקה" };
 
   await sendBrideEmail("bride_rejected", bride);
   return { ok: true };
 }
+
+class OutOfStock extends Error {}
+
+const outOfStockMessage = (name: string, left: number) =>
+  left > 0 ? `נותרו רק ${left} יחידות של "${name}". נא לעדכן את הכמות בסל.` : `"${name}" אזל מהמלאי. נא להסיר אותו מהסל.`;
 
 export type CartLine = { productId: string; size?: string | null; color?: string | null; quantity: number };
 
@@ -111,7 +116,17 @@ export async function placeOrder(brideId: string, cart: CartLine[]): Promise<Wor
   }
   const totalAgorot = items.reduce((sum, i) => sum + i.unitPriceAgorot * i.quantity, 0);
 
-  const result = await db.transaction(async (tx) => {
+  // Stock: total units wanted per product (sizes/colors share the product's stock).
+  const wanted = new Map<string, number>();
+  for (const i of items) wanted.set(i.productId, (wanted.get(i.productId) ?? 0) + i.quantity);
+  for (const [productId, qty] of wanted) {
+    const p = byId.get(productId)!;
+    if (p.stock != null && qty > p.stock) return { ok: false, error: outOfStockMessage(p.name, p.stock) };
+  }
+
+  let result: Bride | null;
+  try {
+    result = await db.transaction(async (tx) => {
     const [bride] = await tx
       .update(schema.brides)
       .set({ status: "ordered", updatedAt: new Date() })
@@ -126,6 +141,22 @@ export async function placeOrder(brideId: string, cart: CartLine[]): Promise<Wor
       )
       .returning();
     if (!bride) return null; // not approved / expired / over budget / already ordered
+
+    // Take the units from stock – atomically, so two brides can't both get the last one.
+    for (const [productId, qty] of wanted) {
+      const p = byId.get(productId)!;
+      if (p.stock == null) continue;
+      const [left] = await tx
+        .update(schema.products)
+        .set({ stock: sql`${schema.products.stock} - ${qty}` })
+        .where(and(eq(schema.products.id, productId), gte(schema.products.stock, qty)))
+        .returning({ stock: schema.products.stock });
+      if (!left) {
+        const [now] = await tx.select({ stock: schema.products.stock }).from(schema.products).where(eq(schema.products.id, productId));
+        throw new OutOfStock(outOfStockMessage(p.name, now?.stock ?? 0)); // rolls the whole order back
+      }
+    }
+
     const [order] = await tx.insert(schema.orders).values({ brideId, totalAgorot }).returning();
     await tx.insert(schema.orderItems).values(items.map((i) => ({ ...i, orderId: order.id })));
     await tx.insert(schema.events).values({
@@ -135,7 +166,11 @@ export async function placeOrder(brideId: string, cart: CartLine[]): Promise<Wor
       payload: { orderId: order.id, totalAgorot, lines: items.length },
     });
     return bride;
-  });
+    });
+  } catch (err) {
+    if (err instanceof OutOfStock) return { ok: false, error: err.message };
+    throw err;
+  }
 
   if (!result) {
     const [b] = await db.select().from(schema.brides).where(eq(schema.brides.id, brideId));

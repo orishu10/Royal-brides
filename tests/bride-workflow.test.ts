@@ -56,14 +56,19 @@ describe("approveBride", () => {
 });
 
 describe("rejectBride", () => {
-  it("rejects with a reason and clears any budget", async () => {
+  it("rejects a file in review, with a reason", async () => {
     const b = await newBride();
-    await approveBride(b.id, admin, { amountAgorot: 100, expiresOn: future(30) });
     expect(await rejectBride(b.id, admin, "  חסרים מסמכים ")).toEqual({ ok: true });
     const after = await getBride(b.id);
     expect(after.status).toBe("rejected");
     expect(after.rejectionReason).toBe("חסרים מסמכים");
-    expect(after.budgetAgorot).toBeNull();
+  });
+
+  it("cannot reject once approved", async () => {
+    const b = await newBride();
+    await approveBride(b.id, admin, { amountAgorot: 100, expiresOn: future(30) });
+    expect((await rejectBride(b.id, admin, "")).ok).toBe(false);
+    expect((await getBride(b.id)).status).toBe("approved");
   });
 
   it("cannot reject a bride who already ordered", async () => {
@@ -90,7 +95,7 @@ describe("admin queries", () => {
     await approveBride(c.id, admin, { amountAgorot: 100, expiresOn: future(30) });
 
     expect((await tabCounts()).new).toBe(2);
-    expect((await listBrides("new", "0521234567", 1)).total).toBe(2);
+    expect((await listBrides("new", "0521234567", 1)).total).toBe(3); // search ignores the tab: all lists
     expect((await listBrides("approved", "", 1)).rows.map((r) => r.id)).toEqual([c.id]);
 
     const file = await getBrideFile(b.id);

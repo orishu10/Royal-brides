@@ -6,7 +6,7 @@ import { HumanCheck } from "@/components/human-check";
 import { useFormAction } from "@/lib/use-form-action";
 import { loginAction, type LoginFormState } from "./actions";
 
-export function LoginForm() {
+export function LoginForm({ next }: { next?: string }) {
   const [state, submit, pending] = useFormAction<LoginFormState>(loginAction, null);
   // Each anti-spam token works once: after a submit (the form data is already captured), get a fresh one.
   const [attempt, setAttempt] = useState(0);
@@ -18,6 +18,7 @@ export function LoginForm() {
   return (
     <ArchCard>
       <form onSubmit={onSubmit} className="space-y-4">
+        {next && <input type="hidden" name="next" value={next} />}
         <h1 className="font-display text-3xl text-gold-dark">התחברות</h1>
         <div className="text-start">
           <label htmlFor="email" className="mb-1 block text-sm font-semibold">

@@ -13,7 +13,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   let values: ProductFormValues;
 
   if (id === "new") {
-    values = { id: null, name: "", category: "", price: "", description: "", sizes: "", colors: "", sortOrder: "0", active: true, imageUrl: null };
+    values = { id: null, name: "", category: "", price: "", description: "", sizes: "", colors: "", sortOrder: "0", stock: "", active: true, imageUrl: null };
   } else {
     if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
     const [p] = await db.select().from(schema.products).where(eq(schema.products.id, id));
@@ -27,6 +27,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       sizes: p.sizes.join(", "),
       colors: p.colors.join(", "),
       sortOrder: String(p.sortOrder),
+      stock: p.stock == null ? "" : String(p.stock),
       active: p.active,
       imageUrl: p.imageKey ? `/product-images/${p.id}?v=${encodeURIComponent(p.imageKey)}` : null,
     };
