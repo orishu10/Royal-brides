@@ -20,7 +20,7 @@ vi.mock("next/headers", () => ({
 const { db, schema } = await import("@/lib/db");
 const { placeOrder } = await import("@/lib/bride-workflow");
 const { saveProduct } = await import("@/lib/products-admin");
-const { login } = await import("@/lib/login");
+const { login, safeNext } = await import("@/lib/login");
 const { hashPassword } = await import("@/lib/password");
 
 const future = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
@@ -47,10 +47,17 @@ async function approvedBride(budgetShekels = 500, expiresOn = future(10)) {
   return b;
 }
 
-async function product(name: string, price: number, opts: { sizes?: string; active?: boolean } = {}) {
+async function product(name: string, price: number, opts: { sizes?: string; active?: boolean; stock?: number } = {}) {
   const res = await saveProduct(
     null,
-    { name, category: "ביגוד", price: String(price), sizes: opts.sizes ?? "", ...(opts.active !== false && { active: "on" }) },
+    {
+      name,
+      category: "ביגוד",
+      price: String(price),
+      sizes: opts.sizes ?? "",
+      stock: opts.stock == null ? "" : String(opts.stock),
+      ...(opts.active !== false && { active: "on" }),
+    },
     null,
   );
   if (!res.ok) throw new Error(JSON.stringify(res.errors));
@@ -116,6 +123,38 @@ describe("placeOrder", () => {
   });
 });
 
+describe("stock", () => {
+  it("is reduced by an order, and an order larger than the stock is refused", async () => {
+    const b1 = await approvedBride(1000);
+    const pot = await product("סט סירים", 100, { stock: 3 });
+    expect(await placeOrder(b1.id, [{ productId: pot, quantity: 4 }])).toEqual({
+      ok: false,
+      error: 'נותרו רק 3 יחידות של "סט סירים". נא לעדכן את הכמות בסל.',
+    });
+    expect(await placeOrder(b1.id, [{ productId: pot, quantity: 2 }])).toEqual({ ok: true });
+    const [p] = await db.select().from(schema.products).where(eq(schema.products.id, pot));
+    expect(p.stock).toBe(1);
+  });
+
+  it("counts all sizes of a product together, and blocks a sold-out product", async () => {
+    const b = await approvedBride(1000);
+    const tights = await product("גרביונים", 10, { sizes: "S, M", stock: 2 });
+    expect(
+      (await placeOrder(b.id, [{ productId: tights, size: "S", quantity: 2 }, { productId: tights, size: "M", quantity: 1 }])).ok,
+    ).toBe(false);
+    const sold = await product("שמיכה", 0, { stock: 0 });
+    expect(await placeOrder(b.id, [{ productId: sold, quantity: 1 }])).toEqual({ ok: false, error: '"שמיכה" אזל מהמלאי. נא להסיר אותו מהסל.' });
+  });
+
+  it("empty stock = unlimited", async () => {
+    const b = await approvedBride(10000);
+    const pot = await product("סט סירים", 1);
+    expect((await placeOrder(b.id, [{ productId: pot, quantity: 20 }])).ok).toBe(true);
+    const [p] = await db.select().from(schema.products).where(eq(schema.products.id, pot));
+    expect(p.stock).toBeNull();
+  });
+});
+
 describe("saveProduct", () => {
   it("validates and normalizes option lists", async () => {
     const bad = await saveProduct(null, { name: "", category: "x", price: "-1" }, null);
@@ -176,5 +215,16 @@ describe("login (one screen for brides and admins)", () => {
     await login("shop@example.com", "123456782");
     const { getBride } = await import("@/lib/bride-auth");
     expect((await getBride())?.id).toBe(approved.id);
+  });
+});
+
+describe("after-login redirect", () => {
+  it("only goes back to pages inside the user's own area", () => {
+    expect(safeNext("/admin/brides/123", "/admin")).toBe("/admin/brides/123");
+    expect(safeNext("/shop", "/shop")).toBe("/shop");
+    expect(safeNext("/admin/brides/123", "/shop")).toBe("/shop"); // a bride can't be sent into the portal
+    expect(safeNext("//evil.com", "/admin")).toBe("/admin");
+    expect(safeNext("https://evil.com", "/admin")).toBe("/admin");
+    expect(safeNext(undefined, "/admin")).toBe("/admin");
   });
 });

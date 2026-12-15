@@ -16,6 +16,7 @@ export type CatalogProduct = {
   sizes: string[];
   colors: string[];
   imageUrl: string | null;
+  stock: number | null; // null = unlimited
 };
 
 type Line = { productId: string; size: string | null; color: string | null; quantity: number };
@@ -56,12 +57,18 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
   const itemCount = cart.reduce((s, l) => s + l.quantity, 0);
   const visible = category ? products.filter((p) => p.category === category) : products;
   const usedCategories = CATEGORIES.filter((c) => products.some((p) => p.category === c));
+  // Units of each product already in the cart (all sizes/colors together), to respect the stock.
+  const inCart = (productId: string) => cart.filter((l) => l.productId === productId).reduce((s, l) => s + l.quantity, 0);
+  const stockLeft = (p: CatalogProduct) => (p.stock == null ? Infinity : p.stock - inCart(p.id));
 
   function add(line: Omit<Line, "quantity">) {
     setError(null);
     setCart((c) => {
       const k = lineKey(line);
       const existing = c.find((l) => lineKey(l) === k);
+      const p = byId.get(line.productId);
+      const used = c.filter((l) => l.productId === line.productId).reduce((s, l) => s + l.quantity, 0);
+      if (p && p.stock != null && used >= p.stock) return c; // no more in stock
       if (existing) return c.map((l) => (l === existing ? { ...l, quantity: Math.min(l.quantity + 1, MAX_QUANTITY_PER_LINE) } : l));
       return [...c, { ...line, quantity: 1 }];
     });
@@ -117,7 +124,7 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
         {visible.map((p) => (
-          <ProductCard key={p.id} product={p} remaining={remaining} onAdd={add} />
+          <ProductCard key={p.id} product={p} remaining={remaining} stockLeft={stockLeft(p)} onAdd={add} />
         ))}
       </div>
 
@@ -154,7 +161,7 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
                       <span className="w-6 text-center tabular-nums">{l.quantity}</span>
                       <button
                         onClick={() => setQuantity(k, Math.min(l.quantity + 1, MAX_QUANTITY_PER_LINE))}
-                        disabled={p.priceAgorot > remaining}
+                        disabled={p.priceAgorot > remaining || stockLeft(p) <= 0}
                         className="h-8 w-8 rounded border border-sand disabled:opacity-40"
                         aria-label="הוספה"
                       >
@@ -214,10 +221,12 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
 function ProductCard({
   product: p,
   remaining,
+  stockLeft,
   onAdd,
 }: {
   product: CatalogProduct;
   remaining: number;
+  stockLeft: number;
   onAdd: (l: Omit<Line, "quantity">) => void;
 }) {
   const [size, setSize] = useState("");
@@ -225,6 +234,8 @@ function ProductCard({
   const [added, setAdded] = useState(false);
   const missing = (p.sizes.length > 0 && !size) || (p.colors.length > 0 && !color);
   const tooExpensive = p.priceAgorot > remaining;
+  const soldOut = p.stock != null && p.stock <= 0;
+  const noMoreLeft = stockLeft <= 0; // sold out, or all remaining units are already in the cart
 
   return (
     <div className="card flex flex-col rounded-3xl p-2 pb-3">
@@ -240,7 +251,14 @@ function ProductCard({
         <span className="self-start rounded-full bg-sage px-2.5 py-0.5 text-xs text-sage-ink">{p.category}</span>
         <div className="font-display text-xl leading-tight">{p.name}</div>
         {p.description && <p className="text-xs text-muted">{p.description}</p>}
-        <div className="text-lg font-bold">{formatShekels(p.priceAgorot)}</div>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-lg font-bold">{formatShekels(p.priceAgorot)}</span>
+          {soldOut ? (
+            <span className="text-xs font-semibold text-red-700">אזל מהמלאי</span>
+          ) : (
+            p.stock != null && p.stock <= 5 && <span className="text-xs text-muted">נותרו {p.stock}</span>
+          )}
+        </div>
         {p.sizes.length > 0 && (
           <select value={size} onChange={(e) => setSize(e.target.value)} className="field py-1.5 text-sm" aria-label="מידה">
             <option value="">מידה...</option>
@@ -263,10 +281,20 @@ function ProductCard({
             setAdded(true);
             setTimeout(() => setAdded(false), 1200);
           }}
-          disabled={missing || tooExpensive}
+          disabled={missing || tooExpensive || noMoreLeft}
           className="btn-soft mt-auto py-2 text-sm"
         >
-          {added ? "✓ נוסף לסל" : tooExpensive ? "חורג מהסכום" : missing ? "בחרי אפשרות" : "הוספה לסל"}
+          {added
+            ? "✓ נוסף לסל"
+            : soldOut
+              ? "אזל מהמלאי"
+              : noMoreLeft
+                ? "כל המלאי בסל"
+                : tooExpensive
+                  ? "חורג מהסכום"
+                  : missing
+                    ? "בחרי אפשרות"
+                    : "הוספה לסל"}
         </button>
       </div>
     </div>

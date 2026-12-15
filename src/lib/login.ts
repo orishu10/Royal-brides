@@ -14,6 +14,12 @@ import { findBrideForLogin, startBrideSession } from "@/lib/bride-auth";
 
 export type LoginResult = { ok: true; redirectTo: "/admin" | "/shop" } | { ok: false; error: string };
 
+/** Where to go after login: the page they asked for (if it belongs to their area), else the area's home. */
+export function safeNext(next: unknown, area: "/admin" | "/shop"): string {
+  if (typeof next !== "string" || !next.startsWith(area) || next.startsWith("//") || next.includes("\\")) return area;
+  return next;
+}
+
 const WRONG = 'דוא"ל או סיסמה שגויים';
 
 export async function login(rawEmail: string, secret: string): Promise<LoginResult> {

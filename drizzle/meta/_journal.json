@@ -29,6 +29,13 @@
       "when": 1795981536884,
       "tag": "0003_drop_otp_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797323709262,
+      "tag": "0004_product_stock",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { login } from "@/lib/login";
+import { login, safeNext } from "@/lib/login";
 import { rateLimit } from "@/lib/rate-limit";
 import { verifyHuman } from "@/lib/turnstile";
 
@@ -21,5 +21,5 @@ export async function loginAction(_prev: LoginFormState, formData: FormData): Pr
 
   const result = await login(email, secret);
   if (!result.ok) return { email, error: result.error };
-  redirect(result.redirectTo);
+  redirect(safeNext(formData.get("next"), result.redirectTo));
 }

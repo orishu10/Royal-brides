@@ -10,6 +10,7 @@ import { getOrderForBride } from "@/lib/orders";
 import { DecisionForms } from "./decision-forms";
 import { CloseFileButton, PickupForm } from "./file-actions";
 import { ResendButton } from "./resend-button";
+import { ProcessSteps } from "@/components/process-steps";
 import { isResendable, RESENDABLE_TEMPLATES } from "@/lib/email/bride-emails";
 
 export const metadata: Metadata = { title: "תיק כלה | פורטל מנהלת" };
@@ -116,6 +117,7 @@ export default async function BrideFilePage({ params }: { params: Promise<{ id: 
         <div className="space-y-6">
           <section className="rounded-xl bg-white p-5 shadow-sm">
             <h2 className="mb-3 text-lg font-bold">סטטוס בקשה</h2>
+            <ProcessSteps bride={bride} />
             {bride.budgetAgorot != null && (
               <p className="mb-3 rounded-lg bg-green-50 p-3 text-sm">
                 הוקצב: <b>{formatShekels(bride.budgetAgorot)}</b>
@@ -132,7 +134,7 @@ export default async function BrideFilePage({ params }: { params: Promise<{ id: 
                 key={bride.status}
                 brideId={bride.id}
                 canApprove={bride.status === "submitted" || bride.status === "rejected"}
-                canReject={bride.status === "submitted" || bride.status === "approved"}
+                canReject={bride.status === "submitted"}
                 defaultExpiresOn={bride.budgetExpiresOn ?? in30Days}
               />
             )}
