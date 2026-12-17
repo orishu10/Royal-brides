@@ -8,7 +8,12 @@ import * as schema from "./schema";
 const globalForDb = globalThis as unknown as { sql?: ReturnType<typeof postgres> };
 // Neon's pooled URL ("-pooler") runs in transaction mode, which can't use prepared statements.
 const url = env().DATABASE_URL;
-const sql = globalForDb.sql ?? postgres(url, { max: 5, prepare: !url.includes("-pooler") });
+const sql = globalForDb.sql ?? postgres(url, {
+  max: 5,
+  prepare: !url.includes("-pooler"),
+  // Close idle connections so Neon can sleep between visits (saves compute hours).
+  idle_timeout: 20,
+});
 if (process.env.NODE_ENV !== "production") globalForDb.sql = sql;
 
 export const db = drizzle(sql, { schema });
