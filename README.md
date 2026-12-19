@@ -44,7 +44,7 @@ Form access code (default `06130`) lives in the `settings` table, key `apply_acc
 | `src/lib/storage.ts` | private file storage (R2 / local) |
 | `src/app/` | pages and API routes |
 
-**Server errors** are logged and emailed to `MAINTAINER_EMAIL` (max one email / 15 min). `/api/health` checks the app only (a DB query there would keep Neon awake 24/7); `/api/health?db=1` also checks the DB.
+**Server errors** are logged and emailed to `MAINTAINER_EMAIL` (max one email / 15 min). `/api/health` checks app + DB.
 
 **Debugging:** every action and every email (including failures) is written to the `events` table, per bride.
 
