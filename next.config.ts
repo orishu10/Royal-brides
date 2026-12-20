@@ -6,17 +6,23 @@ const nextConfig: NextConfig = {
     // product photos (up to 5MB) are uploaded through a Server Action
     serverActions: { bodySizeLimit: "6mb" },
   },
-  // Old and secondary domains → the main site (APP_URL), keeping the path.
+  // All our domains → the main site (APP_URL), keeping the path. The main host itself is
+  // skipped (no redirect loop), so APP_URL can be either domain. Temporary (307) on purpose:
+  // browsers cache 301s for good, which hurts while the domains are still being set up.
   async redirects() {
     const target = process.env.APP_URL;
     if (!target || target.includes("localhost")) return [];
     const mainHost = new URL(target).host;
-    return ["royalbrides.co.il", "www.royalbrides.co.il", `www.${mainHost}`].map((host) => ({
-      source: "/:path*",
-      has: [{ type: "host" as const, value: host }],
-      destination: `${target}/:path*`,
-      permanent: true,
-    }));
+    const ourDomains = ["royalbrides.co.il", "xn--9dbaqbdbn9ge.xn--4dbrk0ce"]; // + כלותמלכות.ישראל
+    return ourDomains
+      .flatMap((d) => [d, `www.${d}`])
+      .filter((host) => host !== mainHost)
+      .map((host) => ({
+        source: "/:path*",
+        has: [{ type: "host" as const, value: host }],
+        destination: `${target}/:path*`,
+        permanent: false,
+      }));
   },
   async headers() {
     return [
