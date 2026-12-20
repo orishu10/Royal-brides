@@ -14,7 +14,8 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: APP_URL
-        value: https://xn--9dbaqbdbn9ge.xn--4dbrk0ce
+        # main domain; switch to https://xn--9dbaqbdbn9ge.xn--4dbrk0ce once the Hebrew domain is connected
+        value: https://royalbrides.co.il
       - key: ADMIN_NOTIFY_EMAIL
         value: bracha@bjs.co.il
       - key: EMAIL_FROM
