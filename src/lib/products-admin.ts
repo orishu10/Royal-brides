@@ -15,7 +15,11 @@ const productSchema = z.object({
   name: z.string().trim().min(1, "נא למלא שם").max(120),
   category: z.enum(CATEGORIES, { message: "נא לבחור קטגוריה" }),
   price: z.coerce.number({ message: "מחיר לא תקין" }).min(0, "מחיר לא תקין").max(100_000, "מחיר לא תקין"),
-  description: z.string().trim().max(500).default(""),
+  description: z
+    .string()
+    .default("")
+    .transform((s) => s.replace(/\r\n/g, "\n").trim())
+    .pipe(z.string().max(500, "התיאור ארוך מדי (עד 500 תווים)")),
   sizes: optionList,
   colors: optionList,
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),

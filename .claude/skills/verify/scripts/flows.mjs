@@ -192,6 +192,10 @@ export async function runFlows(rec, { admin, cronSecret, emailDir, uploadDir, de
     await step("hides a product", manager, async () => {
       await manager.getByRole("link", { name: "שמיכה" }).click();
       await manager.uncheck("input[name=active]");
+      await manager.fill("textarea[name=description]", "א".repeat(501));
+      await button(manager, "שמירה").click();
+      await expect(manager.getByText("התיאור ארוך מדי")).toBeVisible();
+      await manager.fill("textarea[name=description]", "שורה\n".repeat(100)); // 499 characters after trimming
       await button(manager, "שמירה").click();
       await expect(manager.locator("tr", { hasText: "שמיכה" })).toContainText("מוסתר");
       await rec.screen(manager, "admin-products");
