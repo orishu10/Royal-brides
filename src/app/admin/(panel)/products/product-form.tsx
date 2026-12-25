@@ -22,7 +22,7 @@ export type ProductFormValues = {
 };
 
 export function ProductForm({ product }: { product: ProductFormValues }) {
-  const [state, onSubmit, pending] = useFormAction<ProductFormState>(saveProductAction.bind(null, product.id), null);
+  const [state, onSubmit, pending, offline] = useFormAction<ProductFormState>(saveProductAction.bind(null, product.id), null);
   const [imageTooBig, setImageTooBig] = useState(false);
   const err = (k: string) => state?.errors[k] && <p className="mt-1 text-sm text-red-700">{state.errors[k]}</p>;
 
@@ -52,6 +52,7 @@ export function ProductForm({ product }: { product: ProductFormValues }) {
         <label className="block sm:col-span-2">
           <span className="mb-1 block text-sm font-semibold">תיאור (לא חובה)</span>
           <textarea name="description" rows={2} defaultValue={product.description} className="field" />
+          {err("description")}
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold">מידות</span>
@@ -72,7 +73,7 @@ export function ProductForm({ product }: { product: ProductFormValues }) {
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold">סדר הצגה</span>
-          <input name="sortOrder" type="number" min="0" defaultValue={product.sortOrder} className="field" />
+          <input name="sortOrder" type="number" min="0" max="9999" defaultValue={product.sortOrder} className="field" />
           <span className="text-xs text-muted">מספר נמוך = מוצג קודם</span>
         </label>
         <label className="flex items-center gap-2 self-center pt-4">
@@ -103,6 +104,7 @@ export function ProductForm({ product }: { product: ProductFormValues }) {
           )}
         </div>
       </div>
+      {offline && <p className="text-sm text-red-700" role="alert">{offline}</p>}
       <div className="flex gap-3 pt-2">
         <button disabled={pending || imageTooBig} className="btn-primary">
           {pending ? "שומרת..." : "שמירה"}

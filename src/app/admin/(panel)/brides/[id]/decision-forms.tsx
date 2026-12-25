@@ -16,8 +16,8 @@ export function DecisionForms({
   defaultExpiresOn: string;
 }) {
   const [open, setOpen] = useState<"approve" | "reject" | null>(null);
-  const [approveState, approve, approving] = useFormAction<ActionState>(approveAction.bind(null, brideId), null);
-  const [rejectState, reject, rejecting] = useFormAction<ActionState>(rejectAction.bind(null, brideId), null);
+  const [approveState, approve, approving, approveOffline] = useFormAction<ActionState>(approveAction.bind(null, brideId), null);
+  const [rejectState, reject, rejecting, rejectOffline] = useFormAction<ActionState>(rejectAction.bind(null, brideId), null);
 
   return (
     <div className="space-y-4">
@@ -49,6 +49,7 @@ export function DecisionForms({
           </div>
           <p className="text-sm text-muted">לאחר האישור יישלח לכלה מייל עם הסכום, התוקף וקישור לקטלוג.</p>
           {approveState && !approveState.ok && <p className="text-sm text-red-700">{approveState.error}</p>}
+          {approveOffline && <p className="text-sm text-red-700" role="alert">{approveOffline}</p>}
           <button disabled={approving} className="btn-primary">
             {approving ? "מאשרת..." : "אישור ושליחת מייל"}
           </button>
@@ -63,6 +64,7 @@ export function DecisionForms({
             <textarea name="reason" rows={3} maxLength={1000} className="field" />
           </label>
           {rejectState && !rejectState.ok && <p className="text-sm text-red-700">{rejectState.error}</p>}
+          {rejectOffline && <p className="text-sm text-red-700" role="alert">{rejectOffline}</p>}
           <button disabled={rejecting} className="btn border-2 border-red-700 text-red-800 hover:bg-red-100">
             {rejecting ? "דוחה..." : "דחייה ושליחת מייל"}
           </button>

@@ -23,10 +23,14 @@ export function isTab(v: unknown): v is Tab {
 
 function searchFilter(q: string) {
   const term = `%${q.trim()}%`;
+  // Only a search that looks like a phone number is compared to phones (an email may contain digits too).
+  const digits = /^[\d\s()+.-]+$/.test(q) ? q.replace(/\D/g, "") : "";
+  // +972 52... / 972 52... → 052...
+  const phone = q.trim().startsWith("+") || digits.length > 10 ? digits.replace(/^(00)?9720?/, "0") : digits;
   return or(
     ilike(sql`${brides.firstName} || ' ' || ${brides.lastName}`, term),
     ilike(brides.idNumber, term),
-    ilike(brides.phone, `%${q.replace(/\D/g, "") || q}%`),
+    phone ? ilike(brides.phone, `%${phone}%`) : undefined,
     ilike(brides.email, term),
   );
 }

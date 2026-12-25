@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CATEGORIES, MAX_QUANTITY_PER_LINE } from "@/lib/catalog";
 import { formatShekels } from "@/lib/format";
+import { orOffline } from "@/lib/offline";
 import { Modal } from "@/components/modal";
 import { Pearls } from "@/components/pearls";
 import { submitOrder } from "./actions";
@@ -84,7 +85,7 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
     if (!confirm("לשלוח את ההזמנה? לאחר השליחה לא ניתן לשנות אותה.")) return;
     setError(null);
     startSending(async () => {
-      const res = await submitOrder(cart);
+      const res = await orOffline(submitOrder(cart));
       if (res.ok) {
         setCart([]);
         setCartOpen(false);

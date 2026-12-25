@@ -29,7 +29,8 @@ export class Recorder {
     const page = await context.newPage();
     page.on("dialog", (d) => d.accept().catch(() => {}));
     page.on("pageerror", (e) => this.problems.push(`JavaScript error: ${e.message}`));
-    page.on("console", (m) => m.type() === "error" && this.problems.push(`console error: ${m.text()}`));
+    // ERR_INTERNET_DISCONNECTED appears only when a step takes the browser offline on purpose.
+    page.on("console", (m) => m.type() === "error" && !m.text().includes("ERR_INTERNET_DISCONNECTED") && this.problems.push(`console error: ${m.text()}`));
     page.on("response", (r) => r.status() >= 500 && this.problems.push(`HTTP ${r.status()} from ${r.request().method()} ${new URL(r.url()).pathname}`));
     return page;
   }

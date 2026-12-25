@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { HumanCheck } from "@/components/human-check";
 import { Modal } from "@/components/modal";
 import { Pearls } from "@/components/pearls";
@@ -89,19 +90,20 @@ export function ApplicationForm() {
   }
 
   function showErrors(errs: Errors) {
-    setErrors(errs);
     // First in page order (the errors themselves aren't sorted that way).
     const inputs = Array.from(formRef.current?.elements ?? []) as HTMLInputElement[];
     const first = inputs.find((el) => el.name in errs)?.name ?? Object.keys(errs)[0];
-    if (!first) return;
-    if (STEP1_FIELDS.has(first)) setStep(1);
-    setMessage("יש לתקן את השדות המסומנים");
-    // After the right step is shown: move keyboard focus to the first field that needs fixing.
-    setTimeout(() => {
-      const el = document.querySelector<HTMLElement>(`[name="${first}"]`);
-      el?.focus({ preventScroll: true });
-      el?.scrollIntoView({ block: "center" });
-    }, 50);
+    if (!first) return setErrors(errs);
+    // Show the right step now, then move keyboard focus to the first field that needs fixing.
+    // Not on a timer: a late focus change sends what is being typed to the wrong field.
+    flushSync(() => {
+      setErrors(errs);
+      if (STEP1_FIELDS.has(first)) setStep(1);
+      setMessage("יש לתקן את השדות המסומנים");
+    });
+    const el = document.querySelector<HTMLElement>(`[name="${first}"]`);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: "center" });
   }
 
   function goToDocuments() {

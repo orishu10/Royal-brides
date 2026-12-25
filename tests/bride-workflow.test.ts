@@ -96,6 +96,10 @@ describe("admin queries", () => {
 
     expect((await tabCounts()).new).toBe(2);
     expect((await listBrides("new", "0521234567", 1)).total).toBe(3); // search ignores the tab: all lists
+    const found = async (q: string) => (await listBrides("new", q, 1)).total;
+    for (const q of ["052-123 4567", "+972 52-123-4567", "+972 (0)52 1234567", "972521234567", "00972521234567", "1234"]) expect(await found(q), q).toBe(3);
+    expect(await found("other2@example.com")).toBe(0); // the 2 is not a phone search
+    expect(await found("+")).toBe(0);
     expect((await listBrides("approved", "", 1)).rows.map((r) => r.id)).toEqual([c.id]);
 
     const file = await getBrideFile(b.id);

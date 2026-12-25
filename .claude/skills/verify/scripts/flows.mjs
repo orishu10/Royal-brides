@@ -15,6 +15,8 @@ const lea = { firstName: "לאה", lastName: "לוי", idNumber: "000000018", ph
 const fullName = (p) => `${p.firstName} ${p.lastName}`;
 const SOCKS = "גרביים לבדיקה"; // product created during the run: size + color + 1 in stock
 
+const OFFLINE = "אין חיבור לאינטרנט. בדקי את החיבור ונסי שוב.";
+
 export async function runFlows(rec, { admin, cronSecret, emailDir, uploadDir, deleteBride }) {
   const emails = (template, to) =>
     (existsSync(emailDir) ? readdirSync(emailDir) : [])
@@ -190,6 +192,10 @@ export async function runFlows(rec, { admin, cronSecret, emailDir, uploadDir, de
     await step("hides a product", manager, async () => {
       await manager.getByRole("link", { name: "שמיכה" }).click();
       await manager.uncheck("input[name=active]");
+      await manager.fill("textarea[name=description]", "א".repeat(501));
+      await button(manager, "שמירה").click();
+      await expect(manager.getByText("התיאור ארוך מדי")).toBeVisible();
+      await manager.fill("textarea[name=description]", "שורה\n".repeat(100)); // 499 characters after trimming
       await button(manager, "שמירה").click();
       await expect(manager.locator("tr", { hasText: "שמיכה" })).toContainText("מוסתר");
       await rec.screen(manager, "admin-products");
@@ -198,6 +204,7 @@ export async function runFlows(rec, { admin, cronSecret, emailDir, uploadDir, de
 
   await rec.flow("Manager approves", { needs: ["Bride applies", "Manager logs in"] }, async (step) => {
     await step("finds the bride by ID number", manager, async () => {
+      for (const page of ["1.5", "-1", "1e999", "x"]) expect((await manager.goto(`/admin?page=${page}`)).status(), page).toBe(200);
       await openFile(manager, sara);
       saraFile = new URL(manager.url()).pathname;
     });
@@ -227,6 +234,19 @@ export async function runFlows(rec, { admin, cronSecret, emailDir, uploadDir, de
     await step("a wrong ID number is refused", bride, async () => {
       await login(bride, sara.email, lea.idNumber);
       await expect(bride.getByText('דוא"ל או סיסמה שגויים')).toBeVisible();
+    });
+    await step("losing the internet at login shows a message", bride, async () => {
+      await bride.goto("/login");
+      await bride.context().setOffline(true);
+      await bride.fill("#email", sara.email);
+      await bride.fill("#password", sara.idNumber);
+      await button(bride, "כניסה").click();
+      await expect(bride.getByText(OFFLINE)).toBeVisible();
+      await bride.context().setOffline(false);
+      await button(bride, "כניסה").click(); // what she typed is still there
+      await expect(bride).toHaveURL("/shop");
+      await button(bride, "יציאה").click();
+      await expect(bride).toHaveURL("/");
     });
     await step("logs in and sees her budget", bride, async () => {
       await login(bride, sara.email, sara.idNumber);
@@ -266,8 +286,15 @@ export async function runFlows(rec, { admin, cronSecret, emailDir, uploadDir, de
       await bride.keyboard.press("Escape");
       await expect(bride.getByRole("dialog")).toHaveCount(0);
     });
-    await step("sends the order", bride, async () => {
+    await step("losing the internet keeps the order in the cart", bride, async () => {
       await bride.getByRole("button", { name: "הסל שלי (2)" }).click();
+      await bride.context().setOffline(true);
+      await button(bride, "שליחת הזמנה").click();
+      await expect(bride.getByText(OFFLINE)).toBeVisible();
+      await rec.screen(bride, "shop-offline");
+      await bride.context().setOffline(false);
+    });
+    await step("sends the order", bride, async () => {
       await rec.screen(bride, "shop-cart");
       await button(bride, "שליחת הזמנה").click();
       await expect(heading(bride, "תודה שרכשת!")).toBeVisible();
