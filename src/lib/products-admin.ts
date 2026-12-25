@@ -1,11 +1,9 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { CATEGORIES } from "@/lib/catalog";
+import { CATEGORIES, IMAGE_TOO_BIG, MAX_IMAGE_BYTES } from "@/lib/catalog";
 import { db, schema } from "@/lib/db";
 import { newStorageKey, sniffFileType, storage } from "@/lib/storage";
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /** "S, M ,L" → ["S","M","L"] */
 const optionList = z
@@ -52,7 +50,7 @@ export async function saveProduct(
     imageType = sniffFileType(image.data);
     if (!imageType || !imageType.mime.startsWith("image/") || imageType.mime === "image/heic") {
       errors.image = "ניתן להעלות תמונה מסוג JPG, PNG או WEBP";
-    } else if (image.data.length > MAX_IMAGE_BYTES) errors.image = "התמונה גדולה מדי (עד 5MB)";
+    } else if (image.data.length > MAX_IMAGE_BYTES) errors.image = IMAGE_TOO_BIG;
   }
   if (!parsed.success || Object.keys(errors).length) return { ok: false, errors };
 

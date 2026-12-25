@@ -180,6 +180,9 @@ export async function runFlows(rec, { admin, cronSecret, emailDir, uploadDir, de
       await manager.fill("input[name=name]", SOCKS);
       await manager.selectOption("select[name=category]", "ביגוד");
       for (const [k, v] of Object.entries({ price: "30", sizes: "S, M", colors: "לבן", stock: "1" })) await manager.fill(`input[name=${k}]`, v);
+      await manager.setInputFiles("input[name=image]", { name: "big.jpg", mimeType: "image/jpeg", buffer: Buffer.alloc(7_000_000) });
+      await expect(manager.getByText("התמונה גדולה מדי")).toBeVisible();
+      await expect(button(manager, "שמירה")).toBeDisabled();
       await manager.setInputFiles("input[name=image]", "public/brand/logo-rb.png");
       await button(manager, "שמירה").click();
       await expect(manager.getByRole("link", { name: SOCKS })).toBeVisible();
