@@ -1,7 +1,14 @@
-# כלות מלכות – Royal Brides
+# Royal Brides (כלות מלכות)
 
-מערכת לניהול בקשות כלות: טופס זכאות → בדיקה ואישור ע"י המנהלת → "קנייה" בתקציב שהוקצב → קביעת איסוף → ארכיון.
-תוכנית מלאה: [PLAN.md](PLAN.md).
+A system for managing brides' applications: eligibility form → review and approval by the manager → "shopping" within an allocated budget → scheduling a pickup → archive.
+
+| Document | What |
+|---|---|
+| [docs/PRODUCT.md](docs/PRODUCT.md) | What the site does and its rules |
+| [docs/DESIGN.md](docs/DESIGN.md) | Look, components, wording |
+| [docs/SECURITY.md](docs/SECURITY.md) | Data protection, known gaps, incident steps |
+| [DEPLOY.md](DEPLOY.md) | Go-live guide |
+| [PLAN.md](PLAN.md) | The original plan |
 
 ## Stack
 Next.js 16 (App Router) · TypeScript · Tailwind 4 · Postgres (Neon) + Drizzle · Cloudflare R2 · Resend · Render.
@@ -22,10 +29,12 @@ Form access code (default `06130`) lives in the `settings` table, key `apply_acc
 |---|---|
 | `npm test` | unit + DB tests (needs Postgres DB `royalbrides_test`, see `vitest.config.mts`) |
 | `npm run test:e2e` | full bride journey in a real browser (resets `royalbrides_test`) |
+| `node .claude/skills/verify/scripts/verify.mjs` | clicks through the main flows on a throwaway database, reports failures with screenshots (Claude: `/verify`) |
 | `npm run lint` / `npm run typecheck` | static checks |
 | `npm run db:generate` | after editing `src/lib/db/schema.ts` – creates a migration in `drizzle/` |
 | `npm run db:migrate` | applies migrations (runs automatically on every Render deploy) |
-| `npm run admin:create -- <email> <manager\|maintainer> "<name>" <password>` | create an admin / reset a password |
+| `npm run admin:create -- <email> <manager\|maintainer> "<name>" <password>` | create an admin / reset a password (logs them out everywhere) |
+| `npm run bride:delete -- <email>` | shows a bride's files; with `--confirm`, permanently deletes them and the stored documents |
 
 ## Where things are
 | Path | What |
@@ -53,6 +62,6 @@ Form access code (default `06130`) lives in the `settings` table, key `apply_acc
 In GitHub → Settings → Secrets and variables → Actions set variable `APP_URL` and secret `CRON_SECRET` (same value as on Render).
 
 ## Deploy (Render)
-Full step-by-step go-live guide (Hebrew): [DEPLOY.md](DEPLOY.md).
+Full step-by-step go-live guide: [DEPLOY.md](DEPLOY.md).
 
 `render.yaml` defines the service. In Render: New → Blueprint → this repo, then fill the secret env vars (`DATABASE_URL`, `RESEND_API_KEY`, `R2_*`, `CRON_SECRET`).

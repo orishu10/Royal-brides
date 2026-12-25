@@ -1,5 +1,5 @@
 import "server-only";
-import { headers } from "next/headers";
+import { clientIp } from "@/lib/client-ip";
 import { env } from "@/lib/env";
 
 /**
@@ -10,7 +10,7 @@ export async function verifyHuman(token: FormDataEntryValue | null): Promise<boo
   const secret = env().TURNSTILE_SECRET_KEY;
   if (!secret) return true;
   if (typeof token !== "string" || !token) return false;
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
+  const ip = await clientIp();
   try {
     const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
