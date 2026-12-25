@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <Image src="/brand/logo-rb.png" alt="" width={670} height={552} className="mb-5 h-auto w-20" />
       </Link>
       <LoginForm next={typeof next === "string" ? next.slice(0, 300) : undefined} />
-      <Link href="/" className="mt-6 text-sm text-gold-dark hover:underline">
+      <Link href="/" className="mt-6 text-sm text-ink hover:underline">
         → חזרה לדף הבית
       </Link>
     </main>

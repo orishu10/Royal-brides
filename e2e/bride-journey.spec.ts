@@ -58,6 +58,7 @@ test("full bride journey", async ({ browser }) => {
   await expect(bride.getByText("שלב 2 מתוך 2")).toBeVisible();
   await bride.click("button:has-text('שליחת הבקשה')");
   await expect(bride.getByText("נא לצרף קובץ").first()).toBeVisible(); // missing documents are flagged
+  await expect(bride.locator("input[name=bride_id]")).toBeFocused(); // ...and focus goes to the first one
   for (const kind of DOCS) await bride.setInputFiles(`input[name=${kind}]`, PDF);
   await expect(bride.getByText("נא לצרף קובץ")).toHaveCount(0); // ...and the messages clear once attached
   await bride.click("button:has-text('שליחת הבקשה')");
@@ -65,7 +66,8 @@ test("full bride journey", async ({ browser }) => {
   await bride.check("input[name=privacyConsent]");
   await bride.click("button:has-text('שליחת הבקשה')");
   await expect(bride.getByRole("heading", { name: "תודה על מילוי השאלון!" })).toBeVisible();
-  await expect(bride).toHaveURL(/\/$/, { timeout: 12_000 }); // returns to the home page by itself
+  await bride.getByRole("dialog").getByRole("link", { name: "חזרה לדף הבית" }).click();
+  await expect(bride).toHaveURL(/\/$/);
   expect(emails("application_received")).toHaveLength(1);
   expect(emails("application_new_admin")).toHaveLength(1);
 
@@ -101,6 +103,11 @@ test("full bride journey", async ({ browser }) => {
   await card("סט כלי מיטה").getByRole("button").click(); // ₪500
   await expect(card("מכשיר פנקייק").getByRole("button")).toHaveText("חורג מהסכום"); // ₪200 > ₪100 left
   await card("שעון שבת 24 שעות").getByRole("button").click(); // ₪20
+  await bride.click("button:has-text('הסל שלי')");
+  await expect(bride.getByRole("dialog", { name: "הסל שלי" })).toBeVisible();
+  await bride.keyboard.press("Escape"); // closes the cart and returns to the button that opened it
+  await expect(bride.getByRole("dialog")).toHaveCount(0);
+  await expect(bride.getByRole("button", { name: /הסל שלי/ })).toBeFocused();
   await bride.click("button:has-text('הסל שלי')");
   bride.once("dialog", (d) => d.accept());
   await bride.click("button:has-text('שליחת הזמנה')");

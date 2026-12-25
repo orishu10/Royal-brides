@@ -45,7 +45,7 @@ export default async function BridesListPage({
             }`}
           >
             {TABS[t].label}
-            <span className={`ms-1.5 ${t === tab && !searching ? "text-white/80" : "text-muted"}`}>({counts[t]})</span>
+            <span className={`ms-1.5 ${t === tab && !searching ? "text-white" : "text-muted"}`}>({counts[t]})</span>
           </Link>
         ))}
       </nav>
