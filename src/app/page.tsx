@@ -37,7 +37,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      <Link href="/privacy" className="mt-10 text-xs text-muted hover:underline">
+      <Link href="/privacy" className="mt-10 text-xs text-ink hover:underline">
         מדיניות פרטיות
       </Link>
     </main>

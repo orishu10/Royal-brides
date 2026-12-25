@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CATEGORIES, MAX_QUANTITY_PER_LINE } from "@/lib/catalog";
 import { formatShekels } from "@/lib/format";
+import { Modal } from "@/components/modal";
 import { Pearls } from "@/components/pearls";
 import { submitOrder } from "./actions";
 
@@ -35,6 +36,7 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
   const [done, setDone] = useState(false);
   const [sending, startSending] = useTransition();
   const router = useRouter();
+  const cartTitle = useRef<HTMLHeadingElement>(null);
 
   // Keep the cart in the browser, so a refresh doesn't lose it.
   useEffect(() => {
@@ -74,6 +76,7 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
     });
   }
   function setQuantity(k: string, quantity: number) {
+    if (quantity <= 0) cartTitle.current?.focus(); // the row (and its focused button) is about to disappear
     setCart((c) => (quantity <= 0 ? c.filter((l) => lineKey(l) !== k) : c.map((l) => (lineKey(l) === k ? { ...l, quantity } : l))));
   }
   function send() {
@@ -129,16 +132,13 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
       </div>
 
       {cartOpen && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={() => setCartOpen(false)}>
-          <aside
-            className="flex h-full w-full max-w-md flex-col bg-white shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-label="הסל שלי"
-          >
+        <Modal labelledBy="cart-title" onClose={() => setCartOpen(false)} closeOnBackdrop className="justify-end">
+          <div className="flex h-full w-full max-w-md flex-col bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-sand p-4">
-              <h2 className="font-display text-2xl">הסל שלי</h2>
-              <button onClick={() => setCartOpen(false)} aria-label="סגירה" className="text-2xl leading-none">
+              <h2 id="cart-title" ref={cartTitle} tabIndex={-1} className="font-display text-2xl">
+                הסל שלי
+              </h2>
+              <button onClick={() => setCartOpen(false)} aria-label="סגירה" className="h-11 w-11 text-2xl leading-none">
                 ×
               </button>
             </div>
@@ -188,21 +188,21 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
                   {error}
                 </p>
               )}
-              <button onClick={send} disabled={sending || cart.length === 0 || remaining < 0} className="btn-primary w-full text-lg">
+              <button onClick={send} disabled={sending || cart.length === 0 || remaining < 0} className="btn-primary w-full">
                 {sending ? "שולחת..." : "שליחת הזמנה"}
               </button>
             </div>
-          </aside>
-        </div>
+          </div>
+        </Modal>
       )}
 
       {done && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" role="dialog" aria-modal="true">
+        <Modal labelledBy="order-done-title" describedBy="order-done-text" onClose={() => router.refresh()} className="items-center justify-center p-4">
           <div className="arch w-full max-w-sm bg-white p-2.5 shadow-xl">
             <div className="arch border border-gold px-6 pt-12 pb-7 text-center">
             <Pearls />
-            <h2 className="mt-4 font-display text-3xl">תודה שרכשת!</h2>
-            <p className="mt-3 leading-relaxed text-muted">
+            <h2 id="order-done-title" className="mt-4 font-display text-3xl">תודה שרכשת!</h2>
+            <p id="order-done-text" className="mt-3 leading-relaxed text-muted">
               ההזמנה התקבלה ונשלח אלייך מייל עם הפרטים.
               <br />
               נעדכן אותך במייל על מועד ומקום האיסוף.
@@ -212,7 +212,7 @@ export function Catalog(props: { brideId: string; products: CatalogProduct[]; bu
             </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </>
   );

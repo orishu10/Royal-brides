@@ -2,6 +2,7 @@
 
 /*
  * Brand palette (from the original Wix site): #F6F3EF · #D9CFB1 · #A18868 · #FFFFFF
+ * gold is slightly darker than the original #A18868, so white text on it is readable.
  * gold-dark / ink / muted are darker shades of the same palette, for readable text (WCAG AA).
  * Change colors here to re-theme the whole site.
  */
@@ -9,7 +10,8 @@
   --color-cream: #f6f3ef; /* page background */
   --color-sand: #d9cfb1; /* soft fills: upload tiles, chips, header */
   --color-line: #e4dccb; /* borders */
-  --color-gold: #a18868; /* primary: buttons, headings, accents */
+  --color-field-line: #94866f; /* form field borders (3.5:1 on white) */
+  --color-gold: #8a7253; /* primary: buttons, headings, accents (4.5:1 with white) */
   --color-gold-dark: #7a6446; /* links and small gold text (5:1 on cream) */
   --color-ink: #3b3229; /* main text */
   --color-muted: #675a4b; /* secondary text */
@@ -48,12 +50,11 @@ body {
 }
 
 @utility field {
-  @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-base outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/25 aria-invalid:border-2 aria-invalid:border-red-700;
+  @apply w-full rounded-xl border border-field-line bg-white px-3.5 py-2.5 text-base outline-none transition focus:border-gold-dark focus:ring-2 focus:ring-gold-dark aria-invalid:border-2 aria-invalid:border-red-700;
 }
 @utility btn {
   @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 py-3 font-bold transition disabled:cursor-not-allowed disabled:opacity-50;
 }
-/* White on #A18868 needs large bold text to stay readable (≥19px bold). */
 @utility btn-primary {
   @apply btn bg-gold text-[1.2rem] text-white shadow-[0_8px_20px_rgba(161,136,104,0.28)] hover:bg-gold-dark;
 }

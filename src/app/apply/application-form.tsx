@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { HumanCheck } from "@/components/human-check";
+import { Modal } from "@/components/modal";
 import { Pearls } from "@/components/pearls";
 import {
   ACCEPTED_FILE_TYPES,
@@ -89,11 +90,18 @@ export function ApplicationForm() {
 
   function showErrors(errs: Errors) {
     setErrors(errs);
-    const first = Object.keys(errs)[0];
+    // First in page order (the errors themselves aren't sorted that way).
+    const inputs = Array.from(formRef.current?.elements ?? []) as HTMLInputElement[];
+    const first = inputs.find((el) => el.name in errs)?.name ?? Object.keys(errs)[0];
     if (!first) return;
     if (STEP1_FIELDS.has(first)) setStep(1);
     setMessage("יש לתקן את השדות המסומנים");
-    setTimeout(() => document.querySelector(`[name="${first}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+    // After the right step is shown: move keyboard focus to the first field that needs fixing.
+    setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[name="${first}"]`);
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ block: "center" });
+    }, 50);
   }
 
   function goToDocuments() {
@@ -185,12 +193,12 @@ export function ApplicationForm() {
                     autoComplete={"autoComplete" in f ? f.autoComplete : "off"}
                     dir={f.name === "email" || f.name === "phone" ? "ltr" : undefined}
                     className="field text-right"
-                    aria-invalid={!!errors[f.name]}
+                    {...fieldState(f.name, errors[f.name])}
                   />
                 </Field>
               ))}
               <Field label="מגזר / קהילה" name="community" error={errors.community}>
-                <select id="community" name="community" defaultValue="" className="field" aria-invalid={!!errors.community}>
+                <select id="community" name="community" defaultValue="" className="field" {...fieldState("community", errors.community)}>
                   <option value="" disabled>
                     בחרי...
                   </option>
@@ -200,11 +208,11 @@ export function ApplicationForm() {
                 </select>
               </Field>
               <Field label="תאריך החתונה" name="weddingDate" error={errors.weddingDate}>
-                <input id="weddingDate" name="weddingDate" type="date" className="field" aria-invalid={!!errors.weddingDate} />
+                <input id="weddingDate" name="weddingDate" type="date" className="field" {...fieldState("weddingDate", errors.weddingDate)} />
               </Field>
               <div className="sm:col-span-2">
                 <Field label="כתובת" name="address" error={errors.address}>
-                  <input id="address" name="address" autoComplete="street-address" className="field" aria-invalid={!!errors.address} />
+                  <input id="address" name="address" autoComplete="street-address" className="field" {...fieldState("address", errors.address)} />
                 </Field>
               </div>
             </div>
@@ -224,7 +232,7 @@ export function ApplicationForm() {
             </div>
 
             <label className="mt-7 flex items-start gap-3">
-              <input type="checkbox" name="privacyConsent" className="mt-1 h-5 w-5 shrink-0 accent-gold" aria-invalid={!!errors.privacyConsent} />
+              <input type="checkbox" name="privacyConsent" className="mt-1 h-5 w-5 shrink-0 accent-gold" {...fieldState("privacyConsent", errors.privacyConsent)} />
               <span>
                 קראתי ואני מסכימה ל
                 <Link href="/privacy" target="_blank" className="text-gold-dark underline">
@@ -233,7 +241,7 @@ export function ApplicationForm() {
                 , ולשמירת הפרטים והמסמכים לצורך בדיקת הבקשה וליווי.
               </span>
             </label>
-            {errors.privacyConsent && <p className="mt-1 text-sm text-red-700">{errors.privacyConsent}</p>}
+            {errors.privacyConsent && <p id="privacyConsent-error" className="mt-1 text-sm text-red-700">{errors.privacyConsent}</p>}
 
             {/* trap for spam bots – hidden from people */}
             <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
@@ -253,7 +261,7 @@ export function ApplicationForm() {
                 → חזרה לפרטים
               </button>
             )}
-            <button type="submit" disabled={sending} className="btn-primary h-14 w-full text-lg sm:ms-auto sm:w-auto sm:px-14">
+            <button type="submit" disabled={sending} className="btn-primary h-14 w-full sm:ms-auto sm:w-auto sm:px-14">
               {step === 1 ? "המשך למסמכים" : sending ? `שולחת... ${progress}%` : "שליחת הבקשה"}
             </button>
           </div>
@@ -265,14 +273,19 @@ export function ApplicationForm() {
   );
 }
 
+/** Tells screen readers that a field is required, whether it has an error, and where the error text is. */
+function fieldState(name: string, error?: string) {
+  return { required: true, "aria-invalid": !!error, "aria-describedby": error ? `${name}-error` : undefined };
+}
+
 function Field(props: { label: string; name: string; error?: string; children: React.ReactNode }) {
   return (
     <div>
       <label htmlFor={props.name} className="mb-1 block text-sm font-semibold">
-        {props.label} <span className="text-gold">*</span>
+        {props.label} <span aria-hidden="true" className="text-gold">*</span>
       </label>
       {props.children}
-      {props.error && <p className="mt-1 text-sm text-red-700">{props.error}</p>}
+      {props.error && <p id={`${props.name}-error`} className="mt-1 text-sm text-red-700">{props.error}</p>}
     </div>
   );
 }
@@ -280,9 +293,9 @@ function Field(props: { label: string; name: string; error?: string; children: R
 function FileField({ name, label, error }: { name: string; label: string; error?: string }) {
   const [fileName, setFileName] = useState<string | null>(null);
   return (
-    <div>
+    <div className="flex flex-col">
       <label
-        className={`flex h-full cursor-pointer flex-col items-center gap-1 rounded-2xl border px-2 pt-4 pb-3 text-center text-sm font-semibold transition ${
+        className={`flex flex-1 cursor-pointer flex-col items-center gap-1 rounded-2xl border px-2 pt-4 pb-3 text-center text-sm font-semibold transition has-focus-visible:ring-2 has-focus-visible:ring-ink has-focus-visible:ring-offset-2 ${
           fileName
             ? "border-sage-ink/40 bg-sage"
             : error
@@ -306,37 +319,27 @@ function FileField({ name, label, error }: { name: string; label: string; error?
           name={name}
           accept={ACCEPTED_FILE_TYPES}
           className="sr-only"
+          {...fieldState(name, error)}
           onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
         />
       </label>
-      {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
+      {error && <p id={`${name}-error`} className="mt-1 text-xs text-red-700">{error}</p>}
     </div>
   );
 }
 
-const REDIRECT_SECONDS = 6;
-
-/** Shown after a successful submit; returns to the home page by itself after a few seconds. */
+/** Shown after a successful submit. */
 function ThankYouDialog() {
   const router = useRouter();
-  const [seconds, setSeconds] = useState(REDIRECT_SECONDS);
-
-  useEffect(() => {
-    if (seconds <= 0) {
-      router.push("/");
-      return;
-    }
-    const t = setTimeout(() => setSeconds((n) => n - 1), 1000);
-    return () => clearTimeout(t);
-  }, [seconds, router]);
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" role="dialog" aria-modal="true">
+    <Modal labelledBy="thanks-title" describedBy="thanks-text" onClose={() => router.push("/")} className="items-center justify-center p-4">
       <div className="arch w-full max-w-sm bg-white p-2.5 shadow-xl">
         <div className="arch border border-gold px-6 pt-10 pb-7 text-center">
           <Pearls />
-          <h2 className="mt-4 font-display text-3xl text-gold-dark">תודה על מילוי השאלון!</h2>
-          <p className="mt-3 leading-relaxed text-muted">
+          <h2 id="thanks-title" className="mt-4 font-display text-3xl text-gold-dark">
+            תודה על מילוי השאלון!
+          </h2>
+          <p id="thanks-text" className="mt-3 leading-relaxed text-muted">
             הבקשה והמסמכים התקבלו בהצלחה.
             <br />
             שלחנו אלייך מייל אישור, ונעדכן אותך במייל לאחר בדיקת הבקשה.
@@ -344,11 +347,8 @@ function ThankYouDialog() {
           <Link href="/" className="btn-primary mt-6 w-full">
             חזרה לדף הבית
           </Link>
-          <p className="mt-3 text-sm text-muted" aria-live="polite">
-            חוזרות לדף הבית בעוד {seconds} שניות...
-          </p>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
