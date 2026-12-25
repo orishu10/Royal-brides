@@ -91,6 +91,17 @@ export const admins = pgTable("admins", {
   createdAt: createdAt(),
 });
 
+/* ---------- Login sessions ---------- */
+
+// Exactly one of adminId / brideId is set. Deleting the row logs that device out.
+export const sessions = pgTable("sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  adminId: uuid("admin_id").references(() => admins.id, { onDelete: "cascade" }),
+  brideId: uuid("bride_id").references(() => brides.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+});
+
 /* ---------- Shop ---------- */
 
 export const products = pgTable("products", {

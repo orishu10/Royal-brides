@@ -1,5 +1,5 @@
 import "server-only";
-import { headers } from "next/headers";
+import { clientIp } from "@/lib/client-ip";
 
 // Simple in-memory rate limit (the app runs as a single server process on Render).
 const hits = new Map<string, number[]>();
@@ -9,11 +9,7 @@ const hits = new Map<string, number[]>();
  * so guessing one account's password is limited no matter how many devices are used).
  */
 export async function rateLimit(bucket: string, limit: number, windowMs: number, subject?: string): Promise<boolean> {
-  let who = subject;
-  if (!who) {
-    const h = await headers();
-    who = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
-  }
+  const who = subject || (await clientIp()) || "unknown";
   const key = `${bucket}:${who}`;
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((t) => t > now - windowMs);

@@ -155,7 +155,7 @@ async function main() {
   const browser = await chromium.launch();
   const rec = new Recorder({ out: OUT, baseURL: env.APP_URL, browser });
   try {
-    await runFlows(rec, { admin, cronSecret: env.CRON_SECRET, emailDir: env.LOCAL_EMAIL_DIR });
+    await runFlows(rec, { admin, cronSecret: env.CRON_SECRET, emailDir: env.LOCAL_EMAIL_DIR, uploadDir: env.LOCAL_UPLOAD_DIR, deleteBride: (email) => node([tsx, "--conditions=react-server", "scripts/delete-bride.ts", email, "--confirm"]) });
   } finally {
     await browser.close();
   }

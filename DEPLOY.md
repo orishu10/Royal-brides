@@ -67,7 +67,7 @@ Render → the service → **Shell**, and run (strong passwords, 10+ characters)
 npm run admin:create -- bracha@bjs.co.il manager "ברכה" "<password for Bracha>"
 npm run admin:create -- <your email> maintainer "<your name>" "<password>"
 ```
-The same command also resets a forgotten password. (The name in quotes is what the portal displays; "ברכה" is Bracha in Hebrew.)
+The same command also resets a forgotten password, and logs that user out everywhere. (The name in quotes is what the portal displays; "ברכה" is Bracha in Hebrew.)
 
 ## 6. GitHub – daily jobs and backup [You]
 `github.com/orishu10/royal-brides` → Settings → **Secrets and variables → Actions**:
@@ -88,7 +88,7 @@ On the temporary address, with a real email of yours as a test bride:
 - [ ] Bride logs in with a code → order → thank-you window → 2 emails
 - [ ] Scheduling a pickup → email; closing the file → archive
 - [ ] Bracha uploads product photos and updates prices/categories/sizes
-- [ ] Deleting the test bride: Render Shell → `psql "$DATABASE_URL" -c "delete from brides where email='<the email>'"`
+- [ ] Deleting the test bride: Render Shell → `npm run bride:delete -- <the email> --confirm` (also removes her documents from R2)
 
 ## 8. Connecting the domains – the actual switch [You, with DNS access at Internic]
 1. Render → the service → Settings → **Custom Domains** → add:

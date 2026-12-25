@@ -8,13 +8,13 @@ const COOKIE = "apply_access";
 const TTL_MS = 12 * 60 * 60 * 1000;
 
 export async function hasApplyAccess() {
-  return verifyToken((await cookies()).get(COOKIE)?.value) === "apply";
+  return verifyToken("apply", (await cookies()).get(COOKIE)?.value) === "ok";
 }
 
 export async function grantApplyAccess(code: string): Promise<boolean> {
   const expected = await getSetting("apply_access_code");
   if (!expected || code.trim() !== expected) return false;
-  (await cookies()).set(COOKIE, createToken("apply", TTL_MS), {
+  (await cookies()).set(COOKIE, createToken("apply", "ok", TTL_MS), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

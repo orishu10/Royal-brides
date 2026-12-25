@@ -33,7 +33,8 @@ Form access code (default `06130`) lives in the `settings` table, key `apply_acc
 | `npm run lint` / `npm run typecheck` | static checks |
 | `npm run db:generate` | after editing `src/lib/db/schema.ts` – creates a migration in `drizzle/` |
 | `npm run db:migrate` | applies migrations (runs automatically on every Render deploy) |
-| `npm run admin:create -- <email> <manager\|maintainer> "<name>" <password>` | create an admin / reset a password |
+| `npm run admin:create -- <email> <manager\|maintainer> "<name>" <password>` | create an admin / reset a password (logs them out everywhere) |
+| `npm run bride:delete -- <email>` | shows a bride's files; with `--confirm`, permanently deletes them and the stored documents |
 
 ## Where things are
 | Path | What |

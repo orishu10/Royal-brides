@@ -1,8 +1,9 @@
-// Creates an admin user, or resets the password of an existing one.
+// Creates an admin user, or resets the password of an existing one (which logs them out everywhere).
 // Usage: npm run admin:create -- <email> <manager|maintainer> "<name>" <password>
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { admins } from "../src/lib/db/schema";
+import { admins, sessions } from "../src/lib/db/schema";
 import { hashPassword } from "../src/lib/password";
 
 type Role = "manager" | "maintainer";
@@ -16,10 +17,13 @@ async function main() {
   if (password.length < 10) throw new Error("Password must be at least 10 characters");
   const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
   const passwordHash = await hashPassword(password);
-  await drizzle(sql)
+  const db = drizzle(sql);
+  const [admin] = await db
     .insert(admins)
     .values({ email: email.toLowerCase(), role: role as Role, name, passwordHash })
-    .onConflictDoUpdate({ target: admins.email, set: { passwordHash, name, role: role as Role } });
+    .onConflictDoUpdate({ target: admins.email, set: { passwordHash, name, role: role as Role } })
+    .returning({ id: admins.id });
+  await db.delete(sessions).where(eq(sessions.adminId, admin.id));
   await sql.end();
   console.log(`admin ${email} saved`);
 }

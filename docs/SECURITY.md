@@ -34,7 +34,8 @@ Much of this is likely to count as specially sensitive information under Israel'
 **Login and sessions**
 - Admin passwords are hashed with scrypt and a random salt, and must be at least 10 characters.
 - Brides log in with email and ID number. This is a deliberate trade-off: an ID number is a weak secret that relatives or institutions may know. So login works only for approved files, attempts are limited, and a bride never sees documents or her personal details.
-- Sessions are signed cookies (HMAC-SHA256), `httpOnly`, `secure` and `sameSite=lax`. They last 7 days for admins, 30 for brides and 12 hours for the form's access code.
+- Sessions are signed cookies (HMAC-SHA256), `httpOnly`, `secure` and `sameSite=lax`. They last 7 days for admins, 30 for brides and 12 hours for the form's access code. A cookie is valid only for the purpose it was issued for.
+- Login sessions are stored in the database. Logging out ends the session, and resetting an admin's password ends all of theirs.
 - Each page and action checks the session itself. The redirect in `src/proxy.ts` is only a convenience and is not a security check.
 
 **Forms and abuse**
@@ -72,14 +73,15 @@ If a secret may have leaked, replace it at its provider, update Render and GitHu
 3. Take the bride's identity from the session, never from the request.
 4. Change a file's status only through `src/lib/bride-workflow.ts`, so it is checked and recorded.
 5. Never put personal data in URLs, file names or logs.
-6. Use only invented people in tests and screenshots.
-7. When the privacy policy text changes, update `PRIVACY_POLICY_VERSION` in `src/lib/application.ts`. Each bride's consent is stored with the version.
+6. Get the visitor's address only from `clientIp()` in `src/lib/client-ip.ts`.
+7. Use only invented people in tests and screenshots.
+8. When the privacy policy text changes, update `PRIVACY_POLICY_VERSION` in `src/lib/application.ts`. Each bride's consent is stored with the version.
 
 ## Before real brides apply
 
 - [ ] **Decide how long data is kept**, with legal advice. This is undecided: PLAN.md says forever, and the privacy policy leaves it blank. Nothing is deleted automatically today.
 - [ ] **Finish the privacy policy** and have a lawyer review it. The organization's details and the retention period are missing.
-- [ ] **Build full deletion.** Deleting a bride from the database leaves her documents in R2. A deletion request must cover both, and backups keep a copy for up to 30 days.
+- [ ] **Agree how deletion requests are handled.** `npm run bride:delete` removes a bride's documents and database rows. Never delete her with SQL, which leaves the documents behind. Backups keep a copy of the database for up to 30 days.
 - [ ] **Decide on document backups.** The nightly backup covers the database only.
 - [ ] **Try a restore** of a production backup into a new database.
 - [ ] **Confirm the old Wix site is closed**, including its collection, bride pages and uploaded files (see PLAN.md, section 0).
@@ -91,7 +93,6 @@ If a secret may have leaked, replace it at its provider, update Render and GitHu
 | Gap | Improvement |
 |---|---|
 | Admins log in with a password only | Add a second factor |
-| Logging out clears the cookie but does not cancel the session, and changing a password does not end open sessions | Store sessions, or a session version, in the database |
 | Admin logins, failed logins, opening a bride's file and product changes are not recorded | Add events for them |
 | No Content-Security-Policy | Add one that allows Turnstile |
 | Attempt limits are kept in memory: they reset on restart and assume a single server | Move them to the database if the site grows |

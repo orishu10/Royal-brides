@@ -15,7 +15,7 @@ const lea = { firstName: "לאה", lastName: "לוי", idNumber: "000000018", ph
 const fullName = (p) => `${p.firstName} ${p.lastName}`;
 const SOCKS = "גרביים לבדיקה"; // product created during the run: size + color + 1 in stock
 
-export async function runFlows(rec, { admin, cronSecret, emailDir }) {
+export async function runFlows(rec, { admin, cronSecret, emailDir, uploadDir, deleteBride }) {
   const emails = (template, to) =>
     (existsSync(emailDir) ? readdirSync(emailDir) : [])
       .filter((f) => f.endsWith(`_${template}.html`))
@@ -97,6 +97,17 @@ export async function runFlows(rec, { admin, cronSecret, emailDir }) {
         await expect(forged).toHaveURL("/login"); // no ?next= : the page itself refused it, not just the proxy
       }
       await forged.context().close();
+    });
+    await step("the form's access cookie is not a login", guest, async () => {
+      const v = await rec.visitor();
+      await enterCode(v);
+      const { value } = (await v.context().cookies()).find((c) => c.name === "apply_access");
+      await v.context().addCookies(["admin_session", "bride_session"].map((name) => ({ name, value, url: rec.baseURL })));
+      for (const url of ["/admin", "/shop"]) {
+        await v.goto(url);
+        await expect(v).toHaveURL("/login");
+      }
+      await v.context().close();
     });
     await step("documents, applications and the daily job answer 401", guest, async () => {
       expect((await guest.request.get("/admin/documents/00000000-0000-0000-0000-000000000000")).status()).toBe(401);
@@ -334,10 +345,45 @@ export async function runFlows(rec, { admin, cronSecret, emailDir }) {
       await expect(guest).toHaveURL(saraFile);
     });
     await step("logout ends the session", guest, async () => {
+      const before = (await guest.context().cookies()).find((c) => c.name === "admin_session");
       await button(guest, "יציאה").click();
       await expect(guest).toHaveURL(/\/login/);
       await guest.goto("/admin");
       await expect(guest).toHaveURL(/\/login\?next=/);
+      await guest.context().addCookies([before]); // the old cookie no longer works either
+      await guest.goto("/admin");
+      await expect(guest).toHaveURL("/login");
+    });
+  });
+
+  await rec.flow("Attempt limit", {}, async (step) => {
+    await step("form code attempts are limited per visitor", guest, async () => {
+      const v = await rec.visitor();
+      let n = 0;
+      await v.route("**/apply", (route) =>
+        route.continue({ headers: { ...route.request().headers(), "cf-connecting-ip": "203.0.113.7", "x-forwarded-for": `198.51.100.${++n}` } }),
+      );
+      await v.goto("/apply");
+      for (let i = 0; i < 11; i++) {
+        await v.fill("#code", `9${i}`);
+        const done = v.waitForResponse((r) => r.request().method() === "POST");
+        await button(v, "כניסה").click();
+        await (await done).finished();
+        await expect(button(v, "כניסה")).toBeEnabled();
+      }
+      await expect(v.getByText("יותר מדי ניסיונות")).toBeVisible();
+      await v.context().close();
+    });
+  });
+
+  await rec.flow("Deleting a bride", { needs: ["Rejected application"] }, async (step) => {
+    await step("removes her file and her documents", manager, async () => {
+      const stored = () => readdirSync(path.join(uploadDir, "documents")).length;
+      const before = stored();
+      deleteBride(lea.email);
+      expect(stored()).toBe(before - DOCS.length);
+      await manager.goto(`/admin?q=${lea.idNumber}`);
+      await expect(manager.getByText("לא נמצאו תוצאות")).toBeVisible();
     });
   });
 
