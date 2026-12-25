@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { orOffline } from "@/lib/offline";
 import { resendEmailAction } from "./actions";
 
 /** "Resend" next to an email line in the file's history. */
@@ -17,7 +18,7 @@ export function ResendButton({ brideId, template, label }: { brideId: string; te
           if (!confirm(`לשלוח שוב את המייל "${label}"?`)) return;
           setResult(null);
           start(async () => {
-            const res = await resendEmailAction(brideId, template);
+            const res = await orOffline(resendEmailAction(brideId, template));
             setResult(res?.ok ? "✓ נשלח" : res?.error ?? "שגיאה");
           });
         }}

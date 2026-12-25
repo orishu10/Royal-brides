@@ -22,7 +22,7 @@ export type ProductFormValues = {
 };
 
 export function ProductForm({ product }: { product: ProductFormValues }) {
-  const [state, onSubmit, pending] = useFormAction<ProductFormState>(saveProductAction.bind(null, product.id), null);
+  const [state, onSubmit, pending, offline] = useFormAction<ProductFormState>(saveProductAction.bind(null, product.id), null);
   const [imageTooBig, setImageTooBig] = useState(false);
   const err = (k: string) => state?.errors[k] && <p className="mt-1 text-sm text-red-700">{state.errors[k]}</p>;
 
@@ -103,6 +103,7 @@ export function ProductForm({ product }: { product: ProductFormValues }) {
           )}
         </div>
       </div>
+      {offline && <p className="text-sm text-red-700" role="alert">{offline}</p>}
       <div className="flex gap-3 pt-2">
         <button disabled={pending || imageTooBig} className="btn-primary">
           {pending ? "שומרת..." : "שמירה"}

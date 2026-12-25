@@ -136,6 +136,13 @@ describe("stock", () => {
     expect(p.stock).toBe(1);
   });
 
+  it("sending again after buying the last unit says the order was already sent", async () => {
+    const b = await approvedBride(1000);
+    const cart = [{ productId: await product("סט סירים", 100, { stock: 1 }), quantity: 1 }];
+    expect(await placeOrder(b.id, cart)).toEqual({ ok: true });
+    expect(await placeOrder(b.id, cart)).toEqual({ ok: false, error: "כבר נשלחה הזמנה" });
+  });
+
   it("counts all sizes of a product together, and blocks a sold-out product", async () => {
     const b = await approvedBride(1000);
     const tights = await product("גרביונים", 10, { sizes: "S, M", stock: 2 });

@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { orOffline } from "@/lib/offline";
 import { useFormAction } from "@/lib/use-form-action";
 import { closeFileAction, pickupAction, type ActionState } from "./actions";
 
 /** Set or change the pickup date/time/address. */
 export function PickupForm(props: { brideId: string; defaultDateTime: string; defaultAddress: string; isChange: boolean }) {
   const [open, setOpen] = useState(!props.isChange);
-  const [state, onSubmit, pending] = useFormAction<ActionState>(pickupAction.bind(null, props.brideId), null);
+  const [state, onSubmit, pending, offline] = useFormAction<ActionState>(pickupAction.bind(null, props.brideId), null);
 
   if (!open) {
     return (
@@ -29,6 +30,7 @@ export function PickupForm(props: { brideId: string; defaultDateTime: string; de
       </label>
       <p className="text-sm text-muted">יישלח לכלה מייל עם המועד והכתובת, ובקשה לתאם הגעה יום לפני. יום לפני האיסוף תישלח תזכורת אוטומטית.</p>
       {state && !state.ok && <p className="text-sm text-red-700">{state.error}</p>}
+      {offline && <p className="text-sm text-red-700" role="alert">{offline}</p>}
       <button disabled={pending} className="btn-primary">
         {pending ? "שומרת..." : "שמירה ושליחת מייל"}
       </button>
@@ -48,7 +50,7 @@ export function CloseFileButton({ brideId, label }: { brideId: string; label: st
         onClick={() => {
           if (!confirm("לסגור את התיק ולהעביר לארכיון?")) return;
           start(async () => {
-            const res = await closeFileAction(brideId);
+            const res = await orOffline(closeFileAction(brideId));
             if (res && !res.ok) setError(res.error);
           });
         }}

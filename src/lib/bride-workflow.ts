@@ -91,6 +91,8 @@ const outOfStockMessage = (name: string, left: number) =>
 
 export type CartLine = { productId: string; size?: string | null; color?: string | null; quantity: number };
 
+const ALREADY_ORDERED = "כבר נשלחה הזמנה";
+
 /**
  * The bride sends her order. Everything is re-checked on the server:
  * products exist and are active, options are valid, total ≤ budget, budget not expired.
@@ -98,6 +100,9 @@ export type CartLine = { productId: string; size?: string | null; color?: string
 export async function placeOrder(brideId: string, cart: CartLine[]): Promise<WorkflowResult> {
   if (!Array.isArray(cart) || cart.length === 0) return { ok: false, error: "הסל ריק" };
   if (cart.length > 100) return { ok: false, error: "יותר מדי פריטים" };
+  // First, so a bride who sends again (e.g. the reply got lost) isn't told that what she ordered is sold out.
+  const [current] = await db.select({ status: schema.brides.status }).from(schema.brides).where(eq(schema.brides.id, brideId));
+  if (current?.status === "ordered" || current?.status === "pickup_scheduled") return { ok: false, error: ALREADY_ORDERED };
 
   const products = await db.select().from(schema.products).where(eq(schema.products.active, true));
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -174,7 +179,7 @@ export async function placeOrder(brideId: string, cart: CartLine[]): Promise<Wor
 
   if (!result) {
     const [b] = await db.select().from(schema.brides).where(eq(schema.brides.id, brideId));
-    if (b?.status === "ordered" || b?.status === "pickup_scheduled") return { ok: false, error: "כבר נשלחה הזמנה" };
+    if (b?.status === "ordered" || b?.status === "pickup_scheduled") return { ok: false, error: ALREADY_ORDERED };
     if (b?.status !== "approved") return { ok: false, error: "לא ניתן להזמין כעת" };
     if (b.budgetExpiresOn && b.budgetExpiresOn < todayInIsrael()) return { ok: false, error: "תוקף הזכאות פג" };
     return { ok: false, error: "סכום ההזמנה גבוה מהסכום שהוקצב" };

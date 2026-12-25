@@ -15,6 +15,8 @@ const lea = { firstName: "לאה", lastName: "לוי", idNumber: "000000018", ph
 const fullName = (p) => `${p.firstName} ${p.lastName}`;
 const SOCKS = "גרביים לבדיקה"; // product created during the run: size + color + 1 in stock
 
+const OFFLINE = "אין חיבור לאינטרנט. בדקי את החיבור ונסי שוב.";
+
 export async function runFlows(rec, { admin, cronSecret, emailDir, uploadDir, deleteBride }) {
   const emails = (template, to) =>
     (existsSync(emailDir) ? readdirSync(emailDir) : [])
@@ -228,6 +230,19 @@ export async function runFlows(rec, { admin, cronSecret, emailDir, uploadDir, de
       await login(bride, sara.email, lea.idNumber);
       await expect(bride.getByText('דוא"ל או סיסמה שגויים')).toBeVisible();
     });
+    await step("losing the internet at login shows a message", bride, async () => {
+      await bride.goto("/login");
+      await bride.context().setOffline(true);
+      await bride.fill("#email", sara.email);
+      await bride.fill("#password", sara.idNumber);
+      await button(bride, "כניסה").click();
+      await expect(bride.getByText(OFFLINE)).toBeVisible();
+      await bride.context().setOffline(false);
+      await button(bride, "כניסה").click(); // what she typed is still there
+      await expect(bride).toHaveURL("/shop");
+      await button(bride, "יציאה").click();
+      await expect(bride).toHaveURL("/");
+    });
     await step("logs in and sees her budget", bride, async () => {
       await login(bride, sara.email, sara.idNumber);
       await expect(bride.getByText("נותר לך לבחירה")).toBeVisible();
@@ -266,8 +281,15 @@ export async function runFlows(rec, { admin, cronSecret, emailDir, uploadDir, de
       await bride.keyboard.press("Escape");
       await expect(bride.getByRole("dialog")).toHaveCount(0);
     });
-    await step("sends the order", bride, async () => {
+    await step("losing the internet keeps the order in the cart", bride, async () => {
       await bride.getByRole("button", { name: "הסל שלי (2)" }).click();
+      await bride.context().setOffline(true);
+      await button(bride, "שליחת הזמנה").click();
+      await expect(bride.getByText(OFFLINE)).toBeVisible();
+      await rec.screen(bride, "shop-offline");
+      await bride.context().setOffline(false);
+    });
+    await step("sends the order", bride, async () => {
       await rec.screen(bride, "shop-cart");
       await button(bride, "שליחת הזמנה").click();
       await expect(heading(bride, "תודה שרכשת!")).toBeVisible();

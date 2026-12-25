@@ -7,7 +7,7 @@ import { useFormAction } from "@/lib/use-form-action";
 import { loginAction, type LoginFormState } from "./actions";
 
 export function LoginForm({ next }: { next?: string }) {
-  const [state, submit, pending] = useFormAction<LoginFormState>(loginAction, null);
+  const [state, submit, pending, offline] = useFormAction<LoginFormState>(loginAction, null);
   // Each anti-spam token works once: after a submit (the form data is already captured), get a fresh one.
   const [attempt, setAttempt] = useState(0);
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -43,9 +43,9 @@ export function LoginForm({ next }: { next?: string }) {
           <p className="mt-1.5 text-sm text-muted">כלה? הסיסמה היא מספר תעודת הזהות שמילאת בטופס ההרשמה.</p>
         </div>
         <HumanCheck resetKey={attempt} />
-        {state?.error && (
+        {(offline || state?.error) && (
           <p className="text-sm text-red-700" role="alert">
-            {state.error}
+            {offline ?? state?.error}
           </p>
         )}
         <button type="submit" disabled={pending} className="btn-primary w-full">
