@@ -1,118 +1,118 @@
-# מדריך עלייה לאוויר – כלות מלכות
+# Go-live guide – Royal Brides
 
-מסמך צעד-אחר-צעד. כל שלב מסומן מי עושה אותו: **[אתם]** = פעולה בחשבון/דשבורד שלכם, **[Claude]** = אני יכול לעשות/לבדוק.
-סדר מומלץ: 1 → 9. עד שלב 8 האתר הישן ב-Wix ממשיך לעבוד כרגיל.
+A step-by-step document. Each step says who does it: **[You]** = an action in your own account/dashboard, **[Claude]** = something I can do/check.
+Recommended order: 1 → 9. Until step 8 the old Wix site keeps working as usual.
 
-> עלות חודשית צפויה: Render Starter (~$7). כל השאר בשכבה החינמית.
-
----
-
-## 0. לפני הכל – תיקון דחוף ב-Wix [אתם]
-עד המעבר, האתר הישן חושף מידע אישי (ראו PLAN.md סעיף 0):
-- Wix → CMS → **Submissions** → More actions → **Permissions**: קריאה / עדכון / מחיקה = **Admin**. הוספה = Anyone.
-- דף "Kallah Page (Submissions Item)" → Permissions → **Members only**, ו-SEO → **לא להציג במנועי חיפוש**.
+> Expected monthly cost: Render Starter (~$7). Everything else is in the free tier.
 
 ---
 
-## 1. Neon – מסד הנתונים [אתם]
-1. https://neon.tech → Sign up (עם מייל הארגון).
-2. **New project**: שם `royal-brides`, Postgres **17**, Region **AWS Europe Central (Frankfurt)** – ליד שרת Render.
-3. Dashboard → **Connect** → העתיקו את ה-connection string **הישיר** (בלי `-pooler` בכתובת), עם `?sslmode=require`.
-   זה ה-`DATABASE_URL`.
+## 0. Before anything else – urgent fix in Wix [You]
+Until the move, the old site exposes personal information (see PLAN.md, section 0):
+- Wix → CMS → **Submissions** → More actions → **Permissions**: read / update / delete = **Admin**. Add = Anyone.
+- The "Kallah Page (Submissions Item)" page → Permissions → **Members only**, and SEO → **do not show in search engines**.
 
-## 2. Cloudflare – קבצים, גיבויים והגנה מספאם [אתם]
+---
+
+## 1. Neon – the database [You]
+1. https://neon.tech → Sign up (with the organization's email).
+2. **New project**: name `royal-brides`, Postgres **17**, Region **AWS Europe Central (Frankfurt)** – next to the Render server.
+3. Dashboard → **Connect** → copy the **direct** connection string (without `-pooler` in the address), with `?sslmode=require`.
+   This is the `DATABASE_URL`.
+
+## 2. Cloudflare – files, backups and spam protection [You]
 1. https://dash.cloudflare.com → Sign up.
-2. **R2** → Enable (מבקש כרטיס אשראי; 10GB ראשונים חינם).
-3. צרו 2 buckets (Location: Automatic, **פרטיים** – אל תפעילו Public access):
-   - `royal-brides-files` – מסמכי הכלות ותמונות מוצרים
-   - `royal-brides-backups` – גיבויי מסד הנתונים
-4. R2 → **Manage API tokens** → Create → הרשאה **Object Read & Write**, מוגבל לשני ה-buckets.
-   שמרו: `Access Key ID`, `Secret Access Key`, ו-**Account ID** (מופיע בצד הדף).
-5. **Turnstile** → Add widget: שם `royal-brides`, Hostnames: `xn--9dbaqbdbn9ge.xn--4dbrk0ce` וגם הכתובת הזמנית של Render (שלב 4), Mode: **Managed**.
-   שמרו: `Site Key` ו-`Secret Key`.
+2. **R2** → Enable (asks for a credit card; the first 10GB are free).
+3. Create 2 buckets (Location: Automatic, **private** – do not turn on Public access):
+   - `royal-brides-files` – the brides' documents and product photos
+   - `royal-brides-backups` – database backups
+4. R2 → **Manage API tokens** → Create → permission **Object Read & Write**, limited to the two buckets.
+   Save: `Access Key ID`, `Secret Access Key`, and the **Account ID** (shown at the side of the page).
+5. **Turnstile** → Add widget: name `royal-brides`, Hostnames: `xn--9dbaqbdbn9ge.xn--4dbrk0ce` and also the temporary Render address (step 4), Mode: **Managed**.
+   Save: `Site Key` and `Secret Key`.
 
-## 3. Resend – מיילים [אתם, עם גישה ל-DNS]
+## 3. Resend – emails [You, with DNS access]
 1. https://resend.com → Sign up.
-2. **Domains → Add domain** → `royalbrides.co.il` (המיילים יוצאים מכתובת לטינית – פחות ספאם).
-3. Resend יציג 3–4 רשומות DNS (TXT ל-SPF/DKIM, MX ל-bounce). הוסיפו אותן אצל מי שמנהל את ה-DNS של `royalbrides.co.il`:
-   - אם הדומיין מחובר ל-Wix דרך **nameservers של Wix** – מוסיפים ב-Wix → Domains → DNS Records.
-   - אחרת – אצל Internic.
-   הרשומות האלה **לא** פוגעות באתר הקיים.
-4. הוסיפו גם DMARC: רשומת TXT בשם `_dmarc` עם הערך `v=DMARC1; p=none; rua=mailto:bracha@bjs.co.il`.
-5. אחרי האימות (✓ ירוק) → **API Keys** → Create (Sending access). זה ה-`RESEND_API_KEY`.
+2. **Domains → Add domain** → `royalbrides.co.il` (emails are sent from a Latin address – less spam).
+3. Resend will show 3–4 DNS records (TXT for SPF/DKIM, MX for bounces). Add them wherever the DNS of `royalbrides.co.il` is managed:
+   - If the domain is connected to Wix through **Wix nameservers** – add them in Wix → Domains → DNS Records.
+   - Otherwise – at Internic.
+   These records do **not** affect the existing site.
+4. Also add DMARC: a TXT record named `_dmarc` with the value `v=DMARC1; p=none; rua=mailto:bracha@bjs.co.il`.
+5. After verification (green ✓) → **API Keys** → Create (Sending access). This is the `RESEND_API_KEY`.
 
-## 4. Render – האתר עצמו [אתם, Claude יכול ללוות]
-1. https://dashboard.render.com → **New → Blueprint** → חברו את GitHub ובחרו את `orishu10/royal-brides`, ענף `main`.
-   (לפני כן צריך למזג את הענף `ccr-2724badf-d92q40` ל-`main` – אפשר לבקש ממני Pull Request.)
-2. Render יקרא את `render.yaml` ויבקש למלא את המשתנים הסודיים:
+## 4. Render – the site itself [You, Claude can assist]
+1. https://dashboard.render.com → **New → Blueprint** → connect GitHub and choose `orishu10/royal-brides`, branch `main`.
+   (Before that, the `ccr-2724badf-d92q40` branch must be merged into `main` – you can ask me for a Pull Request.)
+2. Render will read `render.yaml` and ask you to fill in the secret variables:
 
-| משתנה | ערך |
+| Variable | Value |
 |---|---|
-| `DATABASE_URL` | משלב 1 |
-| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | משלב 2 |
+| `DATABASE_URL` | from step 1 |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | from step 2 |
 | `R2_BUCKET` | `royal-brides-files` |
-| `RESEND_API_KEY` | משלב 3 |
-| `CRON_SECRET` | מחרוזת אקראית ארוכה (למשל מ-https://1password.com/password-generator, 40 תווים) |
-| `MAINTAINER_EMAIL` | המייל שלכם (התראות על תקלות) |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | משלב 2 |
+| `RESEND_API_KEY` | from step 3 |
+| `CRON_SECRET` | a long random string (for example from https://1password.com/password-generator, 40 characters) |
+| `MAINTAINER_EMAIL` | your email (alerts about faults) |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | from step 2 |
 
-   `SESSION_SECRET` נוצר אוטומטית. `APP_URL`, `ADMIN_NOTIFY_EMAIL`, `EMAIL_FROM`, `CONTACT_EMAIL` כבר מוגדרים בקובץ. (`CONTACT_EMAIL` היא כתובת הקשר שמופיעה בכל מייל – המיילים לא מקבלים תשובות).
-3. **Apply**. ה-deploy הראשון יוצר את הטבלאות ומכניס את 15 המוצרים. בסוף תקבלו כתובת זמנית `https://royal-brides-xxxx.onrender.com`.
-4. בדיקה: `https://<הכתובת הזמנית>/api/health` צריך להחזיר `{"ok":true}`.
-5. **זמנית**, עד חיבור הדומיין: שנו את `APP_URL` לכתובת הזמנית (כדי שהקישורים במיילים יעבדו בבדיקות). אחרי שלב 7 – החזירו.
+   `SESSION_SECRET` is generated automatically. `APP_URL`, `ADMIN_NOTIFY_EMAIL`, `EMAIL_FROM` and `CONTACT_EMAIL` are already set in the file. (`CONTACT_EMAIL` is the contact address shown in every email – the emails do not accept replies.)
+3. **Apply**. The first deploy creates the tables and adds the 15 products. At the end you get a temporary address, `https://royal-brides-xxxx.onrender.com`.
+4. Check: `https://<the temporary address>/api/health` should return `{"ok":true}`.
+5. **Temporarily**, until the domain is connected: change `APP_URL` to the temporary address (so that links in emails work during testing). After step 7 – change it back.
 
-## 5. יצירת משתמשי ניהול [אתם, דרך Render]
-Render → השירות → **Shell**, והריצו (סיסמאות חזקות, 10+ תווים):
+## 5. Creating admin users [You, through Render]
+Render → the service → **Shell**, and run (strong passwords, 10+ characters):
 ```bash
-npm run admin:create -- bracha@bjs.co.il manager "ברכה" "<סיסמה לברכה>"
-npm run admin:create -- <המייל שלכם> maintainer "<השם שלכם>" "<סיסמה>"
+npm run admin:create -- bracha@bjs.co.il manager "ברכה" "<password for Bracha>"
+npm run admin:create -- <your email> maintainer "<your name>" "<password>"
 ```
-אותה פקודה גם מאפסת סיסמה שנשכחה.
+The same command also resets a forgotten password. (The name in quotes is what the portal displays; "ברכה" is Bracha in Hebrew.)
 
-## 6. GitHub – משימות יומיות וגיבוי [אתם]
+## 6. GitHub – daily jobs and backup [You]
 `github.com/orishu10/royal-brides` → Settings → **Secrets and variables → Actions**:
-- **Variables**: `APP_URL` = כתובת האתר (זמנית או סופית).
+- **Variables**: `APP_URL` = the site's address (temporary or final).
 - **Secrets**:
-  - `CRON_SECRET` – אותו ערך כמו ב-Render
-  - `PROD_DATABASE_URL` – משלב 1
-  - `BACKUP_PASSPHRASE` – סיסמה ארוכה להצפנת הגיבויים. **שמרו אותה במקום בטוח** – בלעדיה אי אפשר לשחזר.
-  - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` – משלב 2
+  - `CRON_SECRET` – the same value as in Render
+  - `PROD_DATABASE_URL` – from step 1
+  - `BACKUP_PASSPHRASE` – a long password for encrypting the backups. **Keep it somewhere safe** – without it, restoring is impossible.
+  - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` – from step 2
   - `R2_BACKUP_BUCKET` = `royal-brides-backups`
 
-בדיקה: Actions → **Nightly DB backup** → Run workflow → אמור להסתיים בירוק, ובקובץ חדש ב-bucket הגיבויים.
+Check: Actions → **Nightly DB backup** → Run workflow → it should finish green, with a new file in the backups bucket.
 
-## 7. בדיקת קבלה – לפני חיבור הדומיין [אתם + ברכה, Claude יכול לעזור]
-על הכתובת הזמנית, עם מייל אמיתי שלכם ככלה-בדיקה:
-- [ ] טופס זכאות → חלון תודה → מייל לכלה + מייל לברכה (לא בספאם? בדקו גם Gmail וגם Outlook)
-- [ ] ברכה נכנסת, רואה את הכלה, פותחת מסמכים, מאשרת עם סכום → מייל אישור
-- [ ] כניסת כלה בקוד → הזמנה → חלון תודה → 2 מיילים
-- [ ] קביעת איסוף → מייל; סגירת תיק → ארכיון
-- [ ] ברכה מעלה תמונות למוצרים ומעדכנת מחירים/קטגוריות/מידות
-- [ ] מחיקת כלת-הבדיקה: Render Shell → `psql "$DATABASE_URL" -c "delete from brides where email='<המייל>'"`
+## 7. Acceptance test – before connecting the domain [You + Bracha, Claude can help]
+On the temporary address, with a real email of yours as a test bride:
+- [ ] Eligibility form → thank-you window → email to the bride + email to Bracha (not in spam? check both Gmail and Outlook)
+- [ ] Bracha logs in, sees the bride, opens documents, approves with an amount → approval email
+- [ ] Bride logs in with a code → order → thank-you window → 2 emails
+- [ ] Scheduling a pickup → email; closing the file → archive
+- [ ] Bracha uploads product photos and updates prices/categories/sizes
+- [ ] Deleting the test bride: Render Shell → `psql "$DATABASE_URL" -c "delete from brides where email='<the email>'"`
 
-## 8. חיבור הדומיינים – המעבר בפועל [אתם, עם גישה ל-DNS ב-Internic]
-1. Render → השירות → Settings → **Custom Domains** → הוסיפו:
-   `xn--9dbaqbdbn9ge.xn--4dbrk0ce` (= כלותמלכות.ישראל), `www.xn--9dbaqbdbn9ge.xn--4dbrk0ce`, `royalbrides.co.il`, `www.royalbrides.co.il`.
-2. Render יציג לכל אחד רשומת DNS (A לדומיין הראשי, CNAME ל-www). הזינו אותן ב-Internic.
-   ⚠️ שינוי ה-DNS של `royalbrides.co.il` **מנתק את אתר Wix**. עשו זאת רק אחרי שלב 7.
-3. Render מנפיק SSL אוטומטית (עד שעה). `royalbrides.co.il` מפנה אוטומטית לכתובת העברית.
-4. החזירו את `APP_URL` ב-Render ל-`https://xn--9dbaqbdbn9ge.xn--4dbrk0ce`, וכך גם ב-GitHub Variables.
-5. ב-Turnstile ודאו שהדומיין הסופי ברשימת ה-Hostnames.
+## 8. Connecting the domains – the actual switch [You, with DNS access at Internic]
+1. Render → the service → Settings → **Custom Domains** → add:
+   `xn--9dbaqbdbn9ge.xn--4dbrk0ce` (= כלותמלכות.ישראל, the Hebrew domain), `www.xn--9dbaqbdbn9ge.xn--4dbrk0ce`, `royalbrides.co.il`, `www.royalbrides.co.il`.
+2. Render will show a DNS record for each one (A for the main domain, CNAME for www). Enter them at Internic.
+   ⚠️ Changing the DNS of `royalbrides.co.il` **disconnects the Wix site**. Do this only after step 7.
+3. Render issues SSL automatically (up to an hour). `royalbrides.co.il` redirects automatically to the Hebrew address.
+4. Change `APP_URL` in Render back to `https://xn--9dbaqbdbn9ge.xn--4dbrk0ce`, and do the same in GitHub Variables.
+5. In Turnstile, make sure the final domain is in the Hostnames list.
 
-## 9. ניטור ואחרי העלייה [אתם]
-- https://uptimerobot.com (חינם) → New monitor → HTTP(s) → `https://xn--9dbaqbdbn9ge.xn--4dbrk0ce/api/health`, כל 5 דקות, התראה למייל.
-- תקלות שרת מגיעות אוטומטית ל-`MAINTAINER_EMAIL`. לוגים מלאים: Render → Logs.
-- להשאיר את מנוי Wix שבועיים (גיבוי), לייצא משם מה שצריך, ואז לבטל.
-- **מדיניות הפרטיות** (`/privacy`) היא טיוטה – יש להשלים את החלקים בסוגריים מרובעים ולהעביר לבדיקת עו"ד לפני העלייה.
+## 9. Monitoring and after go-live [You]
+- https://uptimerobot.com (free) → New monitor → HTTP(s) → `https://xn--9dbaqbdbn9ge.xn--4dbrk0ce/api/health`, every 5 minutes, alert by email.
+- Server faults are sent automatically to `MAINTAINER_EMAIL`. Full logs: Render → Logs.
+- Keep the Wix subscription for two weeks (as a backup), export whatever is needed from there, and then cancel.
+- **The privacy policy** (`/privacy`) is a draft – the parts in square brackets must be completed, and a lawyer must review it before go-live.
 
 ---
 
-## שחזור גיבוי (למקרה חירום)
-1. R2 → `royal-brides-backups/db/` → הורידו את הקובץ הרצוי (`royalbrides-<תאריך>.sql.gz.gpg`).
-2. במחשב עם `gpg` ו-`psql`:
+## Restoring a backup (for an emergency)
+1. R2 → `royal-brides-backups/db/` → download the file you want (`royalbrides-<date>.sql.gz.gpg`).
+2. On a computer with `gpg` and `psql`:
 ```bash
-gpg --batch --passphrase "<BACKUP_PASSPHRASE>" -d royalbrides-<תאריך>.sql.gz.gpg | gunzip > backup.sql
-psql "<DATABASE_URL של מסד ריק חדש>" -f backup.sql
+gpg --batch --passphrase "<BACKUP_PASSPHRASE>" -d royalbrides-<date>.sql.gz.gpg | gunzip > backup.sql
+psql "<DATABASE_URL of a new, empty database>" -f backup.sql
 ```
-3. מומלץ לשחזר ל-branch חדש ב-Neon, לבדוק, ורק אז להחליף את `DATABASE_URL` ב-Render.
-המסמכים עצמם יושבים ב-R2 (שמור ומשוכפל ע"י Cloudflare) ולא נכללים בגיבוי הלילי.
+3. It is best to restore to a new branch in Neon, check it, and only then replace `DATABASE_URL` in Render.
+The documents themselves are in R2 (stored and replicated by Cloudflare) and are not included in the nightly backup.
