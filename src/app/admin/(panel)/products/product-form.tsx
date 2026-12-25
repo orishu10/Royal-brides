@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { CATEGORIES } from "@/lib/catalog";
+import { CATEGORIES, IMAGE_TOO_BIG, MAX_IMAGE_BYTES } from "@/lib/catalog";
+import { useState } from "react";
 import { useFormAction } from "@/lib/use-form-action";
 import { saveProductAction, type ProductFormState } from "./actions";
 
@@ -21,6 +23,7 @@ export type ProductFormValues = {
 
 export function ProductForm({ product }: { product: ProductFormValues }) {
   const [state, onSubmit, pending] = useFormAction<ProductFormState>(saveProductAction.bind(null, product.id), null);
+  const [imageTooBig, setImageTooBig] = useState(false);
   const err = (k: string) => state?.errors[k] && <p className="mt-1 text-sm text-red-700">{state.errors[k]}</p>;
 
   return (
@@ -62,6 +65,7 @@ export function ProductForm({ product }: { product: ProductFormValues }) {
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold">מלאי</span>
+          <input name="stockShown" type="hidden" value={product.stock} />
           <input name="stock" type="number" min="0" step="1" defaultValue={product.stock} placeholder="ללא הגבלה" className="field" />
           <span className="text-xs text-muted">כמה יחידות יש. ריק = ללא הגבלה. יורד אוטומטית בכל הזמנה</span>
           {err("stock")}
@@ -79,16 +83,28 @@ export function ProductForm({ product }: { product: ProductFormValues }) {
           <span className="mb-1 block text-sm font-semibold">תמונה</span>
           <div className="flex items-center gap-4">
             {product.imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element -- our own image route
-              <img src={product.imageUrl} alt="" className="h-20 w-20 rounded-lg object-cover" />
+              <Image src={product.imageUrl} alt="" width={80} height={80} className="h-20 w-20 rounded-lg object-cover" />
             )}
-            <input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" />
+            {/* Checked here because the server cuts off larger uploads before our own code can answer. */}
+            <input
+              name="image"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="text-sm"
+              onChange={(e) => setImageTooBig((e.target.files?.[0]?.size ?? 0) > MAX_IMAGE_BYTES)}
+            />
           </div>
-          {err("image")}
+          {imageTooBig ? (
+            <p className="mt-1 text-sm text-red-700" role="alert">
+              {IMAGE_TOO_BIG}
+            </p>
+          ) : (
+            err("image")
+          )}
         </div>
       </div>
       <div className="flex gap-3 pt-2">
-        <button disabled={pending} className="btn-primary">
+        <button disabled={pending || imageTooBig} className="btn-primary">
           {pending ? "שומרת..." : "שמירה"}
         </button>
         <Link href="/admin/products" className="btn-outline">

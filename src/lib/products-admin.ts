@@ -1,11 +1,9 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { CATEGORIES } from "@/lib/catalog";
+import { CATEGORIES, IMAGE_TOO_BIG, MAX_IMAGE_BYTES } from "@/lib/catalog";
 import { db, schema } from "@/lib/db";
 import { newStorageKey, sniffFileType, storage } from "@/lib/storage";
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /** "S, M ,L" → ["S","M","L"] */
 const optionList = z
@@ -33,7 +31,11 @@ const productSchema = z.object({
 
 export type SaveProductResult = { ok: true; id: string } | { ok: false; errors: Record<string, string> };
 
-/** Creates (id = null) or updates a product. Optional new image replaces the old one. */
+/**
+ * Creates (id = null) or updates a product. Optional new image replaces the old one.
+ * fields.stockShown = the stock the form was opened with. If the manager didn't change it, the stock
+ * is left alone, so units ordered while the form was open aren't put back.
+ */
 export async function saveProduct(
   id: string | null,
   fields: Record<string, string>,
@@ -48,7 +50,7 @@ export async function saveProduct(
     imageType = sniffFileType(image.data);
     if (!imageType || !imageType.mime.startsWith("image/") || imageType.mime === "image/heic") {
       errors.image = "ניתן להעלות תמונה מסוג JPG, PNG או WEBP";
-    } else if (image.data.length > MAX_IMAGE_BYTES) errors.image = "התמונה גדולה מדי (עד 5MB)";
+    } else if (image.data.length > MAX_IMAGE_BYTES) errors.image = IMAGE_TOO_BIG;
   }
   if (!parsed.success || Object.keys(errors).length) return { ok: false, errors };
 
@@ -76,7 +78,7 @@ export async function saveProduct(
     if (!old) return { ok: false, errors: { name: "המוצר לא נמצא" } };
     await db
       .update(schema.products)
-      .set({ ...values, ...(imageKey && { imageKey }) })
+      .set({ ...values, ...(fields.stockShown === fields.stock && { stock: undefined }), ...(imageKey && { imageKey }) })
       .where(eq(schema.products.id, id));
     if (imageKey && old.imageKey) await storage().remove(old.imageKey).catch(() => {});
     return { ok: true, id };

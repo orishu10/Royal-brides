@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CATEGORIES, MAX_QUANTITY_PER_LINE } from "@/lib/catalog";
@@ -241,8 +242,14 @@ function ProductCard({
     <div className="card flex flex-col rounded-3xl p-2 pb-3">
       <div className="arch-frame flex items-center justify-center overflow-hidden border border-line bg-sand">
         {p.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- served by our own route, already sized
-          <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" loading="lazy" />
+          <Image
+            src={p.imageUrl}
+            alt={p.name}
+            width={280}
+            height={280}
+            sizes="(min-width: 1024px) 280px, (min-width: 640px) 33vw, 50vw"
+            className="h-full w-full object-cover"
+          />
         ) : (
           <Pearls />
         )}

@@ -4,6 +4,9 @@ export const CATEGORIES = ["ביגוד", "כלי מטבח", "כלי מיטה ו�
 
 export const MAX_QUANTITY_PER_LINE = 20;
 
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const IMAGE_TOO_BIG = "התמונה גדולה מדי (עד 5MB)";
+
 /** The products that existed in the old Wix store (inserted once, on first deploy). */
 export const INITIAL_PRODUCTS: { name: string; category: (typeof CATEGORIES)[number]; price: number }[] = [
   { name: "סט סירים", category: "כלי מטבח", price: 160 },

@@ -1,5 +1,6 @@
 import { asc } from "drizzle-orm";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { db, schema } from "@/lib/db";
 import { formatShekels } from "@/lib/format";
@@ -40,12 +41,12 @@ export default async function ProductsPage() {
               <tr key={p.id} className={`border-t border-sand/70 hover:bg-cream ${p.active ? "" : "text-muted"}`}>
                 <td className="px-4 py-2">
                   {p.imageKey ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- our own image route
-                    <img
+                    <Image
                       src={`/product-images/${p.id}?v=${encodeURIComponent(p.imageKey)}`}
                       alt=""
                       className="h-11 w-11 rounded-lg border border-line object-cover"
-                      loading="lazy"
+                      width={44}
+                      height={44}
                     />
                   ) : (
                     <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-sand/50 text-[10px] text-muted">
