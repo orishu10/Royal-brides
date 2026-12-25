@@ -234,6 +234,9 @@ export async function runFlows(rec, { admin, cronSecret, emailDir, uploadDir, de
       const photo = card(bride, SOCKS).locator("img");
       await photo.scrollIntoViewIfNeeded();
       await expect.poll(() => photo.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+      const src = await photo.evaluate((img) => img.currentSrc);
+      const res = await bride.request.get(src, { headers: { accept: "image/webp" } }); // as browsers do
+      expect(res.headers()["content-type"], "photo is resized and compressed").toBe("image/webp");
       await expect(card(bride, "שמיכה")).toHaveCount(0);
       await rec.screen(bride, "shop");
     });

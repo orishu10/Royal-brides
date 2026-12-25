@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { CATEGORIES } from "@/lib/catalog";
 import { useFormAction } from "@/lib/use-form-action";
@@ -79,8 +80,7 @@ export function ProductForm({ product }: { product: ProductFormValues }) {
           <span className="mb-1 block text-sm font-semibold">תמונה</span>
           <div className="flex items-center gap-4">
             {product.imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element -- our own image route
-              <img src={product.imageUrl} alt="" className="h-20 w-20 rounded-lg object-cover" />
+              <Image src={product.imageUrl} alt="" width={80} height={80} className="h-20 w-20 rounded-lg object-cover" />
             )}
             <input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" />
           </div>

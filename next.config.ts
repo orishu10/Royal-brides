@@ -6,6 +6,12 @@ const nextConfig: NextConfig = {
     // product photos (up to 5MB) are uploaded through a Server Action
     serverActions: { bodySizeLimit: "6mb" },
   },
+  images: {
+    localPatterns: [
+      { pathname: "/product-images/**" }, // ?v=<imageKey>, checked by the route
+      { pathname: "/**", search: "" },
+    ],
+  },
   // All our domains → the main site (APP_URL), keeping the path. The main host itself is
   // skipped (no redirect loop), so APP_URL can be either domain. Temporary (307) on purpose:
   // browsers cache 301s for good, which hurts while the domains are still being set up.
