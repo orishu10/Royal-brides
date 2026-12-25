@@ -33,7 +33,11 @@ const productSchema = z.object({
 
 export type SaveProductResult = { ok: true; id: string } | { ok: false; errors: Record<string, string> };
 
-/** Creates (id = null) or updates a product. Optional new image replaces the old one. */
+/**
+ * Creates (id = null) or updates a product. Optional new image replaces the old one.
+ * fields.stockShown = the stock the form was opened with. If the manager didn't change it, the stock
+ * is left alone, so units ordered while the form was open aren't put back.
+ */
 export async function saveProduct(
   id: string | null,
   fields: Record<string, string>,
@@ -76,7 +80,7 @@ export async function saveProduct(
     if (!old) return { ok: false, errors: { name: "המוצר לא נמצא" } };
     await db
       .update(schema.products)
-      .set({ ...values, ...(imageKey && { imageKey }) })
+      .set({ ...values, ...(fields.stockShown === fields.stock && { stock: undefined }), ...(imageKey && { imageKey }) })
       .where(eq(schema.products.id, id));
     if (imageKey && old.imageKey) await storage().remove(old.imageKey).catch(() => {});
     return { ok: true, id };

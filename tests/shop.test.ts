@@ -146,6 +146,20 @@ describe("stock", () => {
     expect(await placeOrder(b.id, [{ productId: sold, quantity: 1 }])).toEqual({ ok: false, error: '"שמיכה" אזל מהמלאי. נא להסיר אותו מהסל.' });
   });
 
+  it("editing a product doesn't put back units ordered meanwhile", async () => {
+    const b = await approvedBride(1000);
+    const pot = await product("סט סירים", 100, { stock: 5 });
+    const stock = async () => (await db.select().from(schema.products).where(eq(schema.products.id, pot)))[0].stock;
+    const form = { name: "סט סירים", category: "ביגוד", price: "90", stock: "5", stockShown: "5", active: "on" }; // opened now
+    await placeOrder(b.id, [{ productId: pot, quantity: 3 }]);
+    expect((await saveProduct(pot, form, null)).ok).toBe(true);
+    expect(await stock()).toBe(2);
+    await saveProduct(pot, { ...form, stock: "10", stockShown: "2" }, null); // changed on purpose
+    expect(await stock()).toBe(10);
+    await saveProduct(pot, { ...form, stock: "", stockShown: "10" }, null);
+    expect(await stock()).toBeNull();
+  });
+
   it("empty stock = unlimited", async () => {
     const b = await approvedBride(10000);
     const pot = await product("סט סירים", 1);

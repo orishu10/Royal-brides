@@ -63,6 +63,7 @@ export function ProductForm({ product }: { product: ProductFormValues }) {
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold">מלאי</span>
+          <input name="stockShown" type="hidden" value={product.stock} />
           <input name="stock" type="number" min="0" step="1" defaultValue={product.stock} placeholder="ללא הגבלה" className="field" />
           <span className="text-xs text-muted">כמה יחידות יש. ריק = ללא הגבלה. יורד אוטומטית בכל הזמנה</span>
           {err("stock")}
