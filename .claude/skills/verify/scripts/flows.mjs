@@ -204,6 +204,7 @@ export async function runFlows(rec, { admin, cronSecret, emailDir, uploadDir, de
 
   await rec.flow("Manager approves", { needs: ["Bride applies", "Manager logs in"] }, async (step) => {
     await step("finds the bride by ID number", manager, async () => {
+      for (const page of ["1.5", "-1", "1e999", "x"]) expect((await manager.goto(`/admin?page=${page}`)).status(), page).toBe(200);
       await openFile(manager, sara);
       saraFile = new URL(manager.url()).pathname;
     });

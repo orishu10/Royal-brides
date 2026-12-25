@@ -13,7 +13,7 @@ export default async function BridesListPage({
   const sp = await searchParams;
   const tab: Tab = isTab(sp.tab) ? sp.tab : "new";
   const q = (sp.q ?? "").slice(0, 100);
-  const page = Math.max(1, Number(sp.page) || 1);
+  const page = /^[1-9]\d{0,5}$/.test(sp.page ?? "") ? Number(sp.page) : 1;
   const [{ rows, total }, counts] = await Promise.all([listBrides(tab, q, page), tabCounts()]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const searching = q.trim() !== "";
